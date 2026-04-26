@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+/* Marca Funeraria Cerda: casi negro + dorado tenue, estilo sobrio. */
+@theme {
+  --font-serif: 'Playfair Display', 'Times New Roman', Georgia, serif;
+  --font-sans: 'Montserrat', system-ui, sans-serif;
+
+  --color-fn-ink: #1f2430;
+  --color-fn-muted: #6c7383;
+  --color-fn-paper: #f1ece4;
+  --color-fn-cream: #faf6ef;
+  --color-fn-line: #d3c9b8;
+  --color-fn-deep: #0d1118;
+  --color-fn-accent: #2a2218;
+  --color-fn-gold: #9f814a;
+  --color-fn-gold-muted: #81683a;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--color-fn-paper);
+  background-image: linear-gradient(180deg, #f8f5ef 0%, var(--color-fn-paper) 100%);
+  color: var(--color-fn-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Franja hero / acento marca */
+.cerda-hero {
+  background: #141414;
+  box-shadow: inset 0 1px 0 rgba(168, 138, 82, 0.15);
+}
+
+@media print {
+  #root {
+    display: none !important;
+  }
+}
+
