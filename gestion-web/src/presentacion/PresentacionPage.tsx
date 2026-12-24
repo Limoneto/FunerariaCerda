@@ -3,6 +3,12 @@ import { Link } from 'react-router-dom'
 import { BrandLogo } from '../components/BrandLogo'
 import { SERVICES, SITE } from './site'
 
+const [fotoSala] = Object.values(import.meta.glob<string>(
+  './media/sala-velatoria.{jpg,jpeg,png,webp,avif}',
+  { eager: true, import: 'default', query: '?url' },
+))
+const comoLlegar = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SITE.mapQuery)}`
+
 /** Evita pisar el hash de React Router (`#/ruta`) al usar anclas internas. */
 function scrollToId(id: string) {
   return (e: MouseEvent<HTMLAnchorElement>) => {
@@ -34,6 +40,9 @@ export function PresentacionPage() {
             <a className="hidden hover:underline sm:inline" href="#contacto" onClick={scrollToId('contacto')}>
               Contacto
             </a>
+            <a className="hidden hover:underline md:inline" href="#como-llegar" onClick={scrollToId('como-llegar')}>
+              Cómo llegar
+            </a>
             <Link className="inline-flex min-h-11 items-center rounded-sm px-1 underline-offset-4 hover:underline" to="/cliente">
               <span className="sm:hidden">Familias</span>
               <span className="hidden sm:inline">Portal de familias</span>
@@ -44,13 +53,13 @@ export function PresentacionPage() {
 
       <main id="contenido" tabIndex={-1}>
         <section className="border-b border-fn-line/70 bg-[#faf7f0]" aria-labelledby="hero-title">
-          <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pt-10 pb-8 sm:px-8 sm:py-14 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14 lg:py-20">
+          <div className={`mx-auto grid max-w-6xl items-center gap-8 px-5 pt-10 pb-8 sm:px-8 sm:py-14 lg:gap-14 lg:py-20 ${fotoSala ? 'lg:grid-cols-[0.95fr_1.05fr]' : ''}`}>
             <div>
               <p className="flex items-center gap-2.5 text-sm font-semibold text-[#66502c]">
                 <span className="size-2 shrink-0 rounded-full bg-fn-gold" aria-hidden="true" />
                 Atención las 24 horas
               </p>
-              <h1 id="hero-title" className="mt-4 font-serif text-[clamp(2.25rem,7vw,3.6rem)] leading-[1.10] font-semibold tracking-[-0.025em] text-fn-deep">
+              <h1 id="hero-title" className="mt-4 max-w-2xl font-serif text-[clamp(2.25rem,7vw,3.6rem)] leading-[1.10] font-semibold tracking-[-0.025em] text-fn-deep">
                 Servicios funerarios en Puerto Deseado
               </h1>
               <p className="mt-4 max-w-md text-base leading-relaxed text-[#54534d] sm:text-lg">
@@ -74,29 +83,11 @@ export function PresentacionPage() {
               </div>
             </div>
 
-            <figure className="min-w-0">
-              <div className="overflow-hidden rounded-xl border border-fn-line bg-fn-paper">
-                <iframe
-                  src={SITE.streetViewEmbedUrl}
-                  title="Vista de calle de Funeraria Cerdá en Belgrano 455"
-                  className="block aspect-[4/3] w-full border-0"
-                  loading="lazy"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                />
-              </div>
-              <figcaption className="mt-2 text-sm text-[#585751]">
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.mapQuery)}`}
-                  className="font-semibold underline underline-offset-2"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Belgrano 455
-                </a>
-                {' · Google Street View, junio de 2024'}
-              </figcaption>
-            </figure>
+            {fotoSala ? (
+              <img src={fotoSala} alt="Sala velatoria de Funeraria Cerdá, Puerto Deseado"
+                className="block aspect-[4/3] w-full rounded-xl border border-fn-line object-cover"
+                fetchPriority="high" />
+            ) : null}
           </div>
         </section>
 
@@ -167,21 +158,47 @@ export function PresentacionPage() {
               <a className="font-medium text-fn-deep underline" href={SITE.whatsappChatUrl} target="_blank" rel="noopener noreferrer">
                 WhatsApp
               </a>{' '}
-              y redes oficiales. Ubicación:{' '}
-              <a
-                className="font-medium text-fn-deep underline"
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.mapQuery)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                mapa
-              </a>
-              . Si ya tenés una cuenta, podés enviar una solicitud desde el portal familiar.
+              y redes oficiales. Si ya tenés una cuenta, podés enviar una solicitud desde el portal familiar.
             </p>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <Link to="/cliente" className="inline-flex rounded-sm bg-fn-deep px-5 py-3 font-semibold text-fn-paper">
+                Abrir portal familiar
+              </Link>
+              <a
+                className="inline-flex min-h-11 items-center px-2 font-medium text-fn-deep underline underline-offset-2"
+                href="#como-llegar"
+                onClick={scrollToId('como-llegar')}
+              >
+                Cómo llegar
+              </a>
+            </div>
+          </div>
+        </section>
 
-            <Link to="/cliente" className="mt-6 inline-flex rounded-sm bg-fn-deep px-5 py-3 font-semibold text-fn-paper">
-              Abrir portal familiar
-            </Link>
+        <section id="como-llegar" aria-labelledby="ubicacion-title"
+          className="scroll-mt-24 border-t border-fn-line bg-[#faf7f0] px-5 py-12 sm:px-8 sm:py-16">
+          <div className="mx-auto grid max-w-5xl items-start gap-6 md:grid-cols-[0.7fr_1.3fr] md:gap-12">
+            <div>
+              <h2 id="ubicacion-title" className="font-serif text-3xl font-semibold text-fn-deep sm:text-4xl">Cómo llegar</h2>
+              <p className="mt-3 text-fn-muted">{SITE.address}</p>
+              <a href={comoLlegar} target="_blank" rel="noopener noreferrer"
+                className="mt-3 inline-flex min-h-11 items-center rounded-sm font-semibold text-fn-deep underline underline-offset-4">
+                Abrir indicaciones en Google Maps
+              </a>
+            </div>
+            <figure className="min-w-0">
+              <div className="overflow-hidden rounded-xl border border-fn-line bg-fn-paper">
+                <iframe
+                  src={SITE.streetViewEmbedUrl}
+                  title="Vista de calle de Funeraria Cerdá en Belgrano 455"
+                  className="block aspect-[4/3] w-full border-0"
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              </div>
+              <figcaption className="mt-2 text-sm text-fn-muted">Google Street View, junio de 2024</figcaption>
+            </figure>
           </div>
         </section>
       </main>

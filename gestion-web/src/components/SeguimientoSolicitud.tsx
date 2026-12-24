@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { documentoUrl, useGestion } from '../data/GestionContext'
 import type { LeadFamiliar } from '../data/types'
 
@@ -8,6 +8,9 @@ const detalleFecha = new Intl.DateTimeFormat('es-AR', {
 })
 const fechaLocal = new Intl.DateTimeFormat('sv-SE', {
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: zona,
+})
+const diaLocal = new Intl.DateTimeFormat('sv-SE', {
+  year: 'numeric', month: '2-digit', day: '2-digit', timeZone: zona,
 })
 const inputClass = 'mt-1 block w-full rounded-sm border border-fn-line bg-white p-2'
 const botonClass = 'rounded-sm bg-fn-deep px-3 py-2 font-semibold text-fn-paper disabled:opacity-60'
@@ -203,32 +206,88 @@ function EditarSolicitud({ lead }: { lead: LeadFamiliar }) {
   )
 }
 
-export function SeguimientoOperativo() {
+export function SeguimientoOperativo({ vistaPersonal = false }: { vistaPersonal?: boolean }) {
   const { state, session } = useGestion()
   const [mostrarCerradas, setMostrarCerradas] = useState(false)
-  const [inicio] = useState(() => Date.now())
+  const [ahora, setAhora] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setAhora(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
   const casos = state.leadsFamiliares.filter((lead) =>
     session?.role === 'admin' || lead.asignadoEmpleadoCuil === session?.empleadoCuil)
+  const fechaHoy = diaLocal.format(ahora)
   const agenda = casos.flatMap((lead) => {
-    if (!lead.velatorio || new Date(lead.velatorio.fechaIso).valueOf() < inicio) return []
-    return [{ ...lead.velatorio, id: lead.id, nombre: nombre(lead) }]
-  }).sort((a, b) => new Date(a.fechaIso).valueOf() - new Date(b.fechaIso).valueOf())
+    if (!lead.velatorio) return []
+    const fecha = new Date(lead.velatorio.fechaIso)
+    const dia = diaLocal.format(fecha)
+    if (vistaPersonal ? dia < fechaHoy : fecha.valueOf() < ahora) return []
+    return [{ ...lead.velatorio, id: lead.id, nombre: nombre(lead), dia, hora: fecha.valueOf() }]
+  }).sort((a, b) => a.hora - b.hora)
+  const agendaHoy = agenda.filter((turno) => turno.dia === fechaHoy)
+  const agendaProxima = vistaPersonal ? agenda.filter((turno) => turno.dia > fechaHoy) : agenda
+  const pendientes = casos.filter((lead) => lead.estado === 'en_tramite').flatMap((lead) =>
+    (lead.tareas ?? []).filter((tarea) => !tarea.completada).map((tarea) => ({ lead, tarea })),
+  )
   const visibles = casos.filter((lead) => lead.estado !== 'cerrado' || mostrarCerradas)
+  const listaAgenda = (turnos: typeof agenda, sinTurnos: string) => turnos.length ? (
+    <ul className="mt-2 space-y-2 text-sm">
+      {turnos.map((turno) => (
+        <li key={turno.id}>
+          <time dateTime={turno.fechaIso} className="font-medium">{detalleFecha.format(turno.hora)}</time>
+          {' · '}{turno.sala}{' · '}{turno.nombre}
+        </li>
+      ))}
+    </ul>
+  ) : <p className="mt-2 text-sm text-fn-muted">{sinTurnos}</p>
+
   return (
     <section className="rounded-sm border border-fn-line bg-white/90 p-5">
-      <h2 className="font-serif text-xl font-semibold">Agenda de velatorios</h2>
-      {agenda.length ? (
-        <ul className="mt-2 space-y-2 text-sm">
-          {agenda.map((turno) => <li key={turno.id}>{detalleFecha.format(new Date(turno.fechaIso))} · {turno.sala} · {turno.nombre}</li>)}
-        </ul>
-      ) : <p className="mt-2 text-sm text-fn-muted">No hay velatorios próximos.</p>}
+      {vistaPersonal ? (
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <h2 className="font-serif text-xl font-semibold">Velatorios de hoy</h2>
+            {listaAgenda(agendaHoy, 'No tenés velatorios agendados para hoy.')}
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer font-medium">Próximos velatorios</summary>
+              {listaAgenda(agendaProxima, 'No hay velatorios próximos.')}
+            </details>
+          </div>
+          <div>
+            <h2 className="font-serif text-xl font-semibold">Tareas pendientes</h2>
+            {pendientes.length ? (
+              <ul className="mt-2 divide-y divide-fn-line">
+                {pendientes.map(({ lead, tarea }) => (
+                  <li key={tarea.id}>
+                    <button type="button" className="min-h-11 py-2 text-left text-sm underline underline-offset-2"
+                      onClick={() => {
+                        const caso = document.getElementById(`seguimiento-${lead.id}`)
+                        if (!(caso instanceof HTMLDetailsElement)) return
+                        caso.open = true
+                        caso.scrollIntoView({ block: 'start' })
+                        caso.querySelector('summary')?.focus({ preventScroll: true })
+                      }}>
+                      <span className="font-medium">{tarea.titulo}</span>{' · '}{nombre(lead)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-2 text-sm text-fn-muted">No tenés tareas pendientes.</p>}
+          </div>
+        </div>
+      ) : (
+        <>
+          <h2 className="font-serif text-xl font-semibold">Agenda de velatorios</h2>
+          {listaAgenda(agendaProxima, 'No hay velatorios próximos.')}
+        </>
+      )}
       <h3 className="mt-5 font-serif text-lg font-semibold">Seguimiento de servicios</h3>
       <label className="mt-2 flex items-center gap-2 text-sm">
         <input type="checkbox" checked={mostrarCerradas} onChange={(event) => setMostrarCerradas(event.target.checked)} />
         Mostrar solicitudes finalizadas
       </label>
       {visibles.map((lead) => (
-        <details className="mt-3 border-t border-fn-line pt-2" key={lead.id}>
+        <details id={`seguimiento-${lead.id}`} className="mt-3 scroll-mt-4 border-t border-fn-line pt-2" key={lead.id}>
           <summary className="cursor-pointer">{nombre(lead)} · {estados[lead.estado]}</summary>
           <EditarSolicitud lead={lead} />
         </details>

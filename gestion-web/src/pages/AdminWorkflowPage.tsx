@@ -20,6 +20,15 @@ function money(n: number) {
   return `$${n.toLocaleString('es-AR')}`
 }
 
+function abrirSeccion(id: string) {
+  const seccion = document.getElementById(id)
+  if (!seccion) return
+  if (seccion instanceof HTMLDetailsElement) seccion.open = true
+  seccion.scrollIntoView({ block: 'start' })
+  const enfocar = seccion.querySelector<HTMLElement>('summary, h2')
+  enfocar?.focus({ preventScroll: true })
+}
+
 function csvCell(v: string | number): string {
   const raw = String(v ?? '')
   const s = typeof v === 'string' && /^[\s]*[=+\-@]/.test(raw) ? "'" + raw : raw
@@ -83,6 +92,15 @@ export function AdminWorkflowPage() {
   const [reportTo, setReportTo] = useState('')
   const [reportEmpleado, setReportEmpleado] = useState('todos')
   const [reportEstado, setReportEstado] = useState<'todos' | 'nuevo' | 'en_tramite' | 'cerrado'>('todos')
+  const [soloSinAsignar, setSoloSinAsignar] = useState(false)
+  const [soloStockBajo, setSoloStockBajo] = useState(false)
+  const sinAsignar = state.leadsFamiliares.filter((solicitud) => solicitud.estado === 'nuevo' && !solicitud.asignadoEmpleadoCuil)
+  const articulosBajos = state.stockArticulos.filter((articulo) => articulo.cantidad <= articulo.stockMinimo)
+  const comisionesPendientes = state.comisionesRegistro.filter((fila) =>
+    !fila.liquidadaIso && (fila.referenciaTipo === 'paquete' || fila.referenciaTipo === 'servicio'),
+  )
+  const solicitudesVisibles = soloSinAsignar ? sinAsignar : state.leadsFamiliares
+  const stockVisible = soloStockBajo ? articulosBajos : state.stockArticulos
 
   const stats = useMemo(() => {
     const totalLeads = state.leadsFamiliares.length
@@ -90,10 +108,9 @@ export function AdminWorkflowPage() {
     const cerradas = state.leadsFamiliares.filter((l) => l.estado === 'cerrado').length
     const comisionTotal = state.comisionesRegistro.reduce((a, c) => a + c.comisionMonto, 0)
     const ventaTotal = state.comisionesRegistro.reduce((a, c) => a + c.ventaMonto, 0)
-    const stockBajo = state.stockArticulos.filter((s) => s.cantidad <= s.stockMinimo).length
     const segurosActivos = state.seguros.filter((s) => s.activo !== false).length
-    return { totalLeads, pendientes, cerradas, comisionTotal, ventaTotal, stockBajo, segurosActivos }
-  }, [state.leadsFamiliares, state.comisionesRegistro, state.stockArticulos, state.seguros])
+    return { totalLeads, pendientes, cerradas, comisionTotal, ventaTotal, segurosActivos }
+  }, [state.leadsFamiliares, state.comisionesRegistro, state.seguros])
 
   const importStats = useMemo(() => {
     if (!importResult || importResult.rows.length === 0) return null
@@ -297,10 +314,26 @@ export function AdminWorkflowPage() {
 
   return (
     <PanelShell
-      titulo="Administración · Planes, costos y control"
-      descripcion="Carga de planes/costos/comisiones, control de leads y estadísticas con importación de base antigua."
+      titulo="Administración"
       nav={nav}
     >
+      <section aria-labelledby="pendientes-operativos" className="mb-6">
+        <h2 id="pendientes-operativos" className="mb-3 font-serif text-xl font-semibold text-fn-deep">Pendientes operativos</h2>
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+          {[
+            { titulo: 'Solicitudes sin asignar', cantidad: sinAsignar.length, destino: 'solicitudes-admin', filtrar: () => setSoloSinAsignar(true) },
+            { titulo: 'Stock bajo', cantidad: articulosBajos.length, destino: 'stock-admin', filtrar: () => setSoloStockBajo(true) },
+            { titulo: 'Comisiones pendientes', cantidad: comisionesPendientes.length, destino: 'liquidacion-admin' },
+          ].map(({ titulo, cantidad, destino, filtrar }) => (
+            <button key={destino} type="button" aria-controls={destino}
+              onClick={() => { filtrar?.(); abrirSeccion(destino) }}
+              className="flex min-w-0 flex-col justify-between gap-2 rounded-lg border border-fn-line bg-white p-2.5 text-left text-fn-deep hover:border-fn-gold-muted hover:bg-fn-cream/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fn-gold-muted sm:p-4">
+              <span className="break-words text-xs font-semibold sm:text-sm">{titulo}</span>
+              <span className="font-serif text-2xl font-semibold tabular-nums sm:text-3xl">{cantidad}</span>
+            </button>
+          ))}
+        </div>
+      </section>
       {session?.esAdminDjango ? <p className="mb-4 text-sm">
         <a href="/admin/Servicio/orden/" className="font-semibold underline">Órdenes y cuotas</a>
         {' · '}
@@ -309,7 +342,7 @@ export function AdminWorkflowPage() {
       <div className="mb-6 grid gap-4">
         <AvisosGestion />
         <CatalogoServicios />
-        <details className="rounded-sm border border-fn-line bg-white/90 p-5">
+        <details id="liquidacion-admin" className="scroll-mt-4 rounded-sm border border-fn-line bg-white/90 p-5">
           <summary className="cursor-pointer font-serif text-xl font-semibold">Liquidar comisiones</summary>
           <div className="mt-3"><LiquidarComisiones /></div>
         </details>
@@ -344,9 +377,9 @@ export function AdminWorkflowPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-sm border border-fn-line bg-white/90 p-5 shadow-sm lg:col-span-2">
           <h2 className="font-serif text-xl font-semibold text-fn-deep">Estadísticas operativas</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
+          <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <div className="rounded-sm border border-fn-line bg-fn-cream/65 p-3">
-              <p className="text-xs uppercase tracking-[0.12em] text-fn-muted">Leads totales</p>
+              <p className="text-xs uppercase tracking-[0.12em] text-fn-muted">Solicitudes totales</p>
               <p className="mt-1 text-2xl font-semibold text-fn-deep">{stats.totalLeads}</p>
             </div>
             <div className="rounded-sm border border-fn-line bg-fn-cream/65 p-3">
@@ -364,10 +397,6 @@ export function AdminWorkflowPage() {
             <div className="rounded-sm border border-fn-line bg-fn-cream/65 p-3">
               <p className="text-xs uppercase tracking-[0.12em] text-fn-muted">Comisiones</p>
               <p className="mt-1 text-lg font-semibold text-fn-deep">{money(stats.comisionTotal)}</p>
-            </div>
-            <div className="rounded-sm border border-fn-line bg-fn-cream/65 p-3">
-              <p className="text-xs uppercase tracking-[0.12em] text-fn-muted">Stock bajo</p>
-              <p className="mt-1 text-2xl font-semibold text-fn-deep">{stats.stockBajo}</p>
             </div>
             <div className="rounded-sm border border-fn-line bg-fn-cream/65 p-3">
               <p className="text-xs uppercase tracking-[0.12em] text-fn-muted">Seguros activos</p>
@@ -987,10 +1016,15 @@ export function AdminWorkflowPage() {
           </ul>
         </section>
 
-        <section className="rounded-sm border border-fn-line bg-white/90 p-5 shadow-sm">
-          <h2 className="font-serif text-xl font-semibold text-fn-deep">Leads y asignación</h2>
+        <section id="solicitudes-admin" className="scroll-mt-4 rounded-sm border border-fn-line bg-white/90 p-5 shadow-sm">
+          <h2 tabIndex={-1} className="font-serif text-xl font-semibold text-fn-deep">Solicitudes y asignación</h2>
+          <label className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={soloSinAsignar} onChange={(e) => setSoloSinAsignar(e.target.checked)} />
+            Mostrar solo sin asignar
+          </label>
+          {!solicitudesVisibles.length ? <p className="mt-2 text-sm text-fn-muted">No hay solicitudes para mostrar.</p> : null}
           <ul className="mt-4 space-y-3 text-sm">
-            {state.leadsFamiliares.map((l) => (
+            {solicitudesVisibles.map((l) => (
               <li key={l.id} className="rounded-sm border border-fn-line bg-fn-cream/65 p-3">
                 <p className="font-semibold text-fn-deep">
                   {l.id} · {l.fallecidoNombre} {l.fallecidoApellido}
@@ -1333,11 +1367,16 @@ export function AdminWorkflowPage() {
           </form>
         </section>
 
-        <section className="rounded-sm border border-fn-line bg-white/90 p-5 shadow-sm lg:col-span-2">
-          <h2 className="font-serif text-xl font-semibold text-fn-deep">Carga de stock</h2>
+        <section id="stock-admin" className="scroll-mt-4 rounded-sm border border-fn-line bg-white/90 p-5 shadow-sm lg:col-span-2">
+          <h2 tabIndex={-1} className="font-serif text-xl font-semibold text-fn-deep">Carga de stock</h2>
           <p className="mt-2 text-sm text-fn-muted">
             Alta o actualización de artículos, mínimos y costo unitario.
           </p>
+          <label className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={soloStockBajo} onChange={(e) => setSoloStockBajo(e.target.checked)} />
+            Mostrar solo stock bajo
+          </label>
+          {!stockVisible.length ? <p className="mt-2 text-sm text-fn-muted">No hay artículos para mostrar.</p> : null}
           <div className="mt-4 overflow-auto">
             <table className="min-w-full border-collapse text-sm">
               <thead>
@@ -1352,7 +1391,7 @@ export function AdminWorkflowPage() {
                 </tr>
               </thead>
               <tbody>
-                {state.stockArticulos.map((a) => (
+                {stockVisible.map((a) => (
                   <tr key={a.id} className="border-b border-fn-line/70">
                     <td className="px-2 py-2">{a.id}</td>
                     <td className="px-2 py-2">{a.sku}</td>

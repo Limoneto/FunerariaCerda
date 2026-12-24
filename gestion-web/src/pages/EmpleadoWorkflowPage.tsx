@@ -7,6 +7,9 @@ import { useGestion } from '../data/GestionContext'
 import { renderAnuncioHtml } from '../lib/anuncioHtml'
 
 const nav = [{ to: '/empleado', label: 'Personal' }]
+const fechaSolicitud = new Intl.DateTimeFormat('es-AR', {
+  dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Argentina/Rio_Gallegos',
+})
 
 export function EmpleadoWorkflowPage() {
   const { state, dispatch, session } = useGestion()
@@ -27,12 +30,9 @@ export function EmpleadoWorkflowPage() {
     [comisionesEmpleado],
   )
   const historialEmpleado = state.historialEventos
-  const pool = useMemo(
-    () =>
-      state.leadsFamiliares.filter(
-        (l) => l.estado === 'nuevo' || (l.estado === 'en_tramite' && l.asignadoEmpleadoCuil === empleadoCuil),
-      ),
-    [state.leadsFamiliares, empleadoCuil],
+  const nuevas = state.leadsFamiliares.filter((lead) => lead.estado === 'nuevo')
+  const enTramite = state.leadsFamiliares.filter(
+    (lead) => lead.estado === 'en_tramite' && lead.asignadoEmpleadoCuil === empleadoCuil,
   )
 
   const abrirAnuncio = (lead: {
@@ -57,19 +57,41 @@ export function EmpleadoWorkflowPage() {
   return (
     <PanelShell
       titulo="Panel de personal"
-      descripcion="Solicitudes pendientes, servicios prestados y tus comisiones."
       nav={nav}
     >
       <div className="space-y-6">
-        <RegistrarServicio />
-        <SeguimientoOperativo />
-        {pool.length === 0 ? (
+        <section aria-labelledby="solicitudes-nuevas" className="rounded-sm border border-fn-line bg-white/90 p-4 sm:p-5">
+          <h2 id="solicitudes-nuevas" className="font-serif text-xl font-semibold text-fn-deep">Solicitudes nuevas</h2>
+          {nuevas.length ? (
+            <ul className="mt-3 divide-y divide-fn-line">
+              {nuevas.map((lead) => (
+                <li key={lead.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div>
+                    <h3 className="font-semibold text-fn-deep">Solicitud de asistencia</h3>
+                    <time dateTime={lead.fechaIso} className="text-sm text-fn-muted">{fechaSolicitud.format(new Date(lead.fechaIso))}</time>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => dispatch({ type: 'TAKE_LEAD', payload: { leadId: lead.id } })}
+                    className="min-h-11 rounded-sm bg-fn-deep px-4 py-2 text-sm font-semibold text-fn-paper hover:bg-fn-accent"
+                  >
+                    Tomar solicitud
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-2 text-sm text-fn-muted">No hay solicitudes nuevas.</p>}
+        </section>
+        <SeguimientoOperativo vistaPersonal />
+        <section aria-labelledby="mis-solicitudes">
+        <h2 id="mis-solicitudes" className="mb-3 font-serif text-xl font-semibold text-fn-deep">Mis solicitudes en trámite</h2>
+        {enTramite.length === 0 ? (
           <p className="rounded-sm border border-fn-line bg-white/80 p-5 text-sm text-fn-muted">
-            No hay solicitudes pendientes para este empleado.
+            No tenés solicitudes en trámite.
           </p>
         ) : (
           <ul className="grid gap-4">
-            {pool.map((lead) => {
+            {enTramite.map((lead) => {
               const selectedPlan = planByLead[lead.id] ?? state.paquetesFunerarios[0]?.id ?? ''
               const prestaciones = prestacionesByLead[lead.id] ?? []
               const pkg = state.paquetesFunerarios.find((p) => p.id === selectedPlan)
@@ -98,16 +120,6 @@ export function EmpleadoWorkflowPage() {
                   {lead.observaciones ? <p className="mt-3 text-sm text-fn-muted">{lead.observaciones}</p> : null}
 
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {lead.estado === 'nuevo' ? (
-                      <button
-                        type="button"
-                        onClick={() => dispatch({ type: 'TAKE_LEAD', payload: { leadId: lead.id } })}
-                        className="rounded-sm bg-fn-deep px-4 py-2 text-sm font-semibold text-fn-paper hover:bg-fn-accent"
-                      >
-                        Tomar solicitud
-                      </button>
-                    ) : null}
-                    {lead.estado === 'en_tramite' ? <>
                     <button
                       type="button"
                       onClick={() =>
@@ -127,11 +139,9 @@ export function EmpleadoWorkflowPage() {
                     >
                       Ver anuncio HTML
                     </button>
-                    </> : null}
                   </div>
 
-                  {lead.estado === 'en_tramite' ? (
-                    <div className="mt-5 grid gap-3 rounded-sm border border-fn-line/80 bg-fn-cream/65 p-4 sm:grid-cols-3">
+                  <div className="mt-5 grid gap-3 rounded-sm border border-fn-line/80 bg-fn-cream/65 p-4 sm:grid-cols-3">
                       <label className="text-sm">
                         Plan
                         <select
@@ -233,13 +243,15 @@ export function EmpleadoWorkflowPage() {
                           Cerrar trámite
                         </button>
                       </div>
-                    </div>
-                  ) : null}
+                  </div>
                 </li>
               )
             })}
           </ul>
         )}
+        </section>
+
+        <RegistrarServicio />
 
         {empleado ? (
           <div className="rounded-sm border border-fn-line bg-white/80 p-4 text-sm">
