@@ -173,9 +173,16 @@ export type ComisionRegistro = {
   solicitudId?: string | null
   cobertura?: string | null
   costoMonto?: number
+  liquidadaIso?: string | null
+  liquidacionReferencia?: string
+  liquidacionId?: string
 }
 
 export type LeadEstado = 'nuevo' | 'tomado' | 'en_tramite' | 'cerrado' | 'descartado_broma'
+
+export type DocumentoSolicitud = { id: string; nombre: string; fechaIso: string }
+export type TareaSolicitud = { id: string; titulo: string; completada: boolean }
+export type MovimientoStock = { id: number; articulo: string; anterior: number; posterior: number; fechaIso: string }
 
 export type LeadFamiliar = {
   id: string
@@ -187,14 +194,18 @@ export type LeadFamiliar = {
   fallecidoApellido: string
   fallecidoCuil?: string
   observaciones?: string
-  sospechaBroma: boolean
-  adminNotificado: boolean
+  sospechaBroma?: boolean
+  adminNotificado?: boolean
   estado: LeadEstado
   asignadoEmpleadoCuil?: string
   paqueteId?: string
   costoInsumosFinal?: number
   costoServiciosFinal?: number
   tieneFoto?: boolean
+  velatorio?: { fechaIso: string; sala: string } | null
+  documentos?: DocumentoSolicitud[]
+  tareas?: TareaSolicitud[]
+  seguimiento?: { tipo: 'lead_creada' | 'lead_tomada' | 'lead_cerrada'; fechaIso: string }[]
 }
 
 export type HistorialEvento = {
@@ -254,4 +265,5 @@ export type FunerariaState = {
   historialEventos: HistorialEvento[]
   serviciosCatalogo: ServicioCatalogo[]
   avisosDueno: { sinLeer: number; items: AvisoDueno[] }
+  movimientosStock?: MovimientoStock[]
 }

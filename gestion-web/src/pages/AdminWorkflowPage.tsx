@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AvisosGestion, CatalogoServicios } from '../components/ServiciosGestion'
+import { LiquidarComisiones } from '../components/LiquidarComisiones'
+import { SeguimientoOperativo } from '../components/SeguimientoSolicitud'
 import { PanelShell } from '../components/PanelShell'
 import { fotoUrl, useGestion } from '../data/GestionContext'
 import { parseLegacyImport } from '../lib/legacyImport'
@@ -38,6 +40,7 @@ function downloadCsv(filename: string, headers: string[], rows: Array<Array<stri
 
 export function AdminWorkflowPage() {
   const { state, dispatch, session } = useGestion()
+  const movimientos = state.movimientosStock ?? []
   const [form, setForm] = useState({
     id: '',
     nombre: '',
@@ -306,6 +309,37 @@ export function AdminWorkflowPage() {
       <div className="mb-6 grid gap-4">
         <AvisosGestion />
         <CatalogoServicios />
+        <details className="rounded-sm border border-fn-line bg-white/90 p-5">
+          <summary className="cursor-pointer font-serif text-xl font-semibold">Liquidar comisiones</summary>
+          <div className="mt-3"><LiquidarComisiones /></div>
+        </details>
+        <details className="rounded-sm border border-fn-line bg-white/90 p-5">
+          <summary className="cursor-pointer font-serif text-xl font-semibold">Agenda y seguimiento de servicios</summary>
+          <div className="mt-3"><SeguimientoOperativo /></div>
+        </details>
+        <details className="rounded-sm border border-fn-line bg-white/90 p-5">
+          <summary className="cursor-pointer font-serif text-xl font-semibold">Historial de stock</summary>
+          <p className="mt-2 text-sm text-fn-muted">Últimos 200 movimientos registrados.</p>
+          {movimientos.length ? (
+            <>
+              <a href="/api/gestion/articulos/movimientos.csv" download
+                className="my-3 inline-block rounded-sm border border-fn-line px-4 py-2 text-sm">Exportar movimientos CSV</a>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead><tr><th scope="col">Fecha</th><th scope="col">Artículo</th><th scope="col">Anterior</th><th scope="col">Posterior</th></tr></thead>
+                  <tbody>
+                    {movimientos.map((mov) => (
+                      <tr key={mov.id} className="border-t border-fn-line">
+                        <td className="py-2 pr-3">{new Date(mov.fechaIso).toLocaleString('es-AR')}</td><td className="pr-3">{mov.articulo}</td>
+                        <td>{mov.anterior}</td><td>{mov.posterior}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : <p className="mt-2 text-sm">No hay movimientos registrados.</p>}
+        </details>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-sm border border-fn-line bg-white/90 p-5 shadow-sm lg:col-span-2">
@@ -491,7 +525,7 @@ export function AdminWorkflowPage() {
               onClick={() =>
                 downloadCsv(
                   'reporte-comisiones.csv',
-                  ['id', 'fecha', 'empleado', 'venta', 'porcentaje', 'comision'],
+                  ['id', 'fecha', 'empleado', 'venta', 'porcentaje', 'comision', 'estado_liquidación', 'fecha_liquidación', 'id_liquidación', 'referencia_pago'],
                   reportComisiones.map((c) => [
                     c.id,
                     c.fechaIso,
@@ -499,6 +533,10 @@ export function AdminWorkflowPage() {
                     c.ventaMonto,
                     c.comisionPorcentaje,
                     c.comisionMonto,
+                    c.liquidadaIso ? 'liquidada' : 'pendiente',
+                    c.liquidadaIso ?? '',
+                    c.liquidacionId ?? '',
+                    c.liquidacionReferencia ?? '',
                   ]),
                 )
               }

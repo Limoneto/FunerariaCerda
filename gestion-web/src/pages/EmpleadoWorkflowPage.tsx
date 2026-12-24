@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { RegistrarServicio } from '../components/RegistrarServicio'
+import { SeguimientoOperativo } from '../components/SeguimientoSolicitud'
 import type { LineaPrestacion } from '../data/types'
 import { PanelShell } from '../components/PanelShell'
 import { useGestion } from '../data/GestionContext'
@@ -61,9 +62,10 @@ export function EmpleadoWorkflowPage() {
     >
       <div className="space-y-6">
         <RegistrarServicio />
+        <SeguimientoOperativo />
         {pool.length === 0 ? (
           <p className="rounded-sm border border-fn-line bg-white/80 p-5 text-sm text-fn-muted">
-            No hay leads pendientes para este empleado.
+            No hay solicitudes pendientes para este empleado.
           </p>
         ) : (
           <ul className="grid gap-4">
@@ -102,7 +104,7 @@ export function EmpleadoWorkflowPage() {
                         onClick={() => dispatch({ type: 'TAKE_LEAD', payload: { leadId: lead.id } })}
                         className="rounded-sm bg-fn-deep px-4 py-2 text-sm font-semibold text-fn-paper hover:bg-fn-accent"
                       >
-                        Tomar lead
+                        Tomar solicitud
                       </button>
                     ) : null}
                     {lead.estado === 'en_tramite' ? <>
@@ -255,7 +257,7 @@ export function EmpleadoWorkflowPage() {
               <ul className="mt-3 divide-y divide-fn-line">
                 {comisionesEmpleado.slice(0, 15).map((comision) => (
                   <li key={comision.id} className="flex flex-wrap justify-between gap-2 py-2">
-                    <span>{comision.concepto}{comision.cobertura ? ` · ${comision.cobertura}` : ''}</span>
+                    <span>{comision.concepto}{comision.cobertura ? ` · ${comision.cobertura}` : ''} · {comision.liquidadaIso ? 'Liquidada' : 'Pendiente'}</span>
                     <strong>${comision.comisionMonto.toLocaleString('es-AR')} · {comision.comisionPorcentaje}%</strong>
                   </li>
                 ))}

@@ -1,7 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { PanelShell } from '../components/PanelShell'
+import { SeguimientoFamiliar } from '../components/SeguimientoSolicitud'
 import { getClienteVista } from '../data/funerariaSelectors'
 import { useGestion } from '../data/GestionContext'
+import { SITE } from '../presentacion/site'
 
 const formClass = 'mt-1 block w-full rounded-sm border border-fn-line bg-white p-2'
 const nav = [{ to: '/', label: 'Inicio' }, { to: '/cliente', label: 'Familias' }]
@@ -76,13 +78,17 @@ export function ClientePortal() {
             {state.leadsFamiliares.length ? (
               <ul className="mt-4 space-y-3">
                 {state.leadsFamiliares.map((lead) => (
-                  <li key={lead.id} className="border-b border-fn-line pb-2">
-                    <strong>{lead.fallecidoNombre} {lead.fallecidoApellido}</strong>
-                    <p>{lead.estado.replace('_', ' ')} · {new Date(lead.fechaIso).toLocaleDateString('es-AR')}</p>
-                  </li>
+                  <li key={lead.id}><SeguimientoFamiliar lead={lead} /></li>
                 ))}
               </ul>
             ) : <p className="mt-3">Todavía no hay solicitudes registradas.</p>}
+          </section>
+          <section className="rounded-sm border border-fn-line bg-white/90 p-6">
+            <h2 className="font-serif text-2xl font-semibold">Contactar a la funeraria</h2>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <a className="rounded-sm bg-fn-deep px-4 py-2 font-semibold text-fn-paper" href={'tel:' + SITE.phoneTel}>Llamar</a>
+              <a className="rounded-sm border border-fn-line px-4 py-2 font-semibold" href={SITE.whatsappChatUrl} target="_blank" rel="noreferrer">WhatsApp</a>
+            </div>
           </section>
           <section className="rounded-sm border border-fn-line bg-white/90 p-6">
             <h2 className="font-serif text-2xl font-semibold">Personas vinculadas a tu cuenta</h2>

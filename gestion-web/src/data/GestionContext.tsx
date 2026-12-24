@@ -30,9 +30,15 @@ type Action =
   | { type: 'REGISTRAR_PRESTACION'; payload: LineaPrestacion & { id: string } }
   | { type: 'LEER_AVISO'; payload: { id: number } }
   | { type: 'LEER_AVISOS'; payload: Record<string, never> }
+  | { type: 'AGENDAR_VELATORIO'; payload: { leadId: string; fecha: string | null; sala: string } }
+  | { type: 'AGREGAR_TAREA'; payload: { leadId: string; id: string; titulo: string } }
+  | { type: 'COMPLETAR_TAREA'; payload: { leadId: string; id: string; completada: boolean } }
+  | { type: 'ADJUNTAR_DOCUMENTO'; payload: { leadId: string; id: string; nombre: string; contenido: string } }
+  | { type: 'LIQUIDAR_COMISIONES'; payload: { id: string; empleadoCuil: string; paquetes: string[]; servicios: string[]; referencia: string } }
 
 const base = '/api/gestion/'
 export const fotoUrl = (id: string) => base + 'solicitudes/' + encodeURIComponent(id) + '/foto/'
+export const documentoUrl = (leadId: string, id: string) => base + 'solicitudes/' + encodeURIComponent(leadId) + '/documentos/' + encodeURIComponent(id) + '/'
 
 const emptyState: FunerariaState = {
   estadosCiviles: [], seguros: [], causasMuertes: [], relaciones: [], fallecidos: [],
@@ -84,6 +90,11 @@ function actionPath(action: Action): string {
     case 'REGISTRAR_PRESTACION': return 'prestaciones/'
     case 'LEER_AVISO': return 'avisos/' + action.payload.id + '/leer/'
     case 'LEER_AVISOS': return 'avisos/leer/'
+    case 'AGENDAR_VELATORIO': return 'solicitudes/' + action.payload.leadId + '/velatorio/'
+    case 'AGREGAR_TAREA': return 'solicitudes/' + action.payload.leadId + '/tareas/'
+    case 'COMPLETAR_TAREA': return 'solicitudes/' + action.payload.leadId + '/tareas/' + action.payload.id + '/'
+    case 'ADJUNTAR_DOCUMENTO': return 'solicitudes/' + action.payload.leadId + '/documentos/'
+    case 'LIQUIDAR_COMISIONES': return 'comisiones/liquidar/'
   }
 }
 
