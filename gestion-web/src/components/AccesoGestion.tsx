@@ -3,12 +3,8 @@ import { useGestion, type Role } from '../data/GestionContext'
 import { PanelShell } from './PanelShell'
 
 const labels: Record<Role, string> = { familia: 'Portal familiar', empleado: 'Personal', admin: 'Administración' }
-const nav = [
-  { to: '/', label: 'Inicio' },
-  { to: '/cliente', label: 'Familias' },
-  { to: '/empleado', label: 'Personal' },
-  { to: '/admin', label: 'Admin' },
-]
+const navPublica = [{ to: '/', label: 'Inicio' }, { to: '/cliente', label: 'Familias' }]
+const navGestion = [{ to: '/', label: 'Gestión' }]
 
 export function AccesoGestion({ role, children }: { role: Role; children: ReactNode }) {
   const { session, sessionError, dataError, actionError, ready, login, logout } = useGestion()
@@ -45,7 +41,7 @@ export function AccesoGestion({ role, children }: { role: Role; children: ReactN
   }
 
   return (
-    <PanelShell titulo={labels[role]} nav={nav}>
+    <PanelShell titulo={labels[role]} nav={role === 'familia' ? navPublica : navGestion}>
       <section className="mx-auto max-w-md space-y-4 rounded-sm border border-fn-line bg-white p-6">
         {sessionError || dataError || actionError ? <p role="alert">{sessionError || dataError || actionError}</p> : null}
         {!session && !sessionError ? <p role="status">Conectando…</p> : null}

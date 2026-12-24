@@ -1,14 +1,11 @@
 import { useMemo, useState } from 'react'
+import { RegistrarServicio } from '../components/RegistrarServicio'
+import type { LineaPrestacion } from '../data/types'
 import { PanelShell } from '../components/PanelShell'
 import { useGestion } from '../data/GestionContext'
 import { renderAnuncioHtml } from '../lib/anuncioHtml'
 
-const nav = [
-  { to: '/', label: 'Inicio' },
-  { to: '/cliente', label: 'Familias' },
-  { to: '/empleado', label: 'Personal' },
-  { to: '/admin', label: 'Admin' },
-]
+const nav = [{ to: '/empleado', label: 'Personal' }]
 
 export function EmpleadoWorkflowPage() {
   const { state, dispatch, session } = useGestion()
@@ -16,6 +13,7 @@ export function EmpleadoWorkflowPage() {
   const [planByLead, setPlanByLead] = useState<Record<string, string>>({})
   const [insumosByLead, setInsumosByLead] = useState<Record<string, number>>({})
   const [serviciosByLead, setServiciosByLead] = useState<Record<string, number>>({})
+  const [prestacionesByLead, setPrestacionesByLead] = useState<Record<string, LineaPrestacion[]>>({})
   const [fotoByLead, setFotoByLead] = useState<Record<string, string>>({})
 
   const empleado = state.empleados.find((e) => e.cuil === empleadoCuil) ?? null
@@ -57,11 +55,12 @@ export function EmpleadoWorkflowPage() {
 
   return (
     <PanelShell
-      titulo="Panel personal · Pool de leads"
-      descripcion="Tomá leads, acercate a la familia y cerrá el trámite con plan/costos para registrar comisión."
+      titulo="Panel de personal"
+      descripcion="Solicitudes pendientes, servicios prestados y tus comisiones."
       nav={nav}
     >
       <div className="space-y-6">
+        <RegistrarServicio />
         {pool.length === 0 ? (
           <p className="rounded-sm border border-fn-line bg-white/80 p-5 text-sm text-fn-muted">
             No hay leads pendientes para este empleado.
@@ -70,6 +69,7 @@ export function EmpleadoWorkflowPage() {
           <ul className="grid gap-4">
             {pool.map((lead) => {
               const selectedPlan = planByLead[lead.id] ?? state.paquetesFunerarios[0]?.id ?? ''
+              const prestaciones = prestacionesByLead[lead.id] ?? []
               const pkg = state.paquetesFunerarios.find((p) => p.id === selectedPlan)
               const insumosDefault = pkg?.costoInsumosBase ?? 0
               const serviciosDefault = pkg?.costoServiciosBase ?? 0
@@ -135,6 +135,7 @@ export function EmpleadoWorkflowPage() {
                         <select
                           className="mt-1 block w-full rounded-sm border border-fn-line bg-white px-3 py-2"
                           value={selectedPlan}
+                          disabled={prestaciones.length > 0}
                           onChange={(e) => setPlanByLead((v) => ({ ...v, [lead.id]: e.target.value }))}
                         >
                           {state.paquetesFunerarios.filter((p) => p.activo).map((p) => (
@@ -166,6 +167,23 @@ export function EmpleadoWorkflowPage() {
                           className="mt-1 block w-full rounded-sm border border-fn-line bg-white px-3 py-2"
                         />
                       </label>
+                      <div className="space-y-2 sm:col-span-3">
+                        <RegistrarServicio onAgregar={(linea) => setPrestacionesByLead((prev) => ({
+                          ...prev, [lead.id]: [...(prev[lead.id] ?? []), linea],
+                        }))} />
+                        {prestaciones.length ? (
+                          <ul className="space-y-2 rounded border border-fn-line bg-white p-3 text-sm">
+                            {prestaciones.map((linea, index) => (
+                              <li key={index} className="flex flex-wrap items-center justify-between gap-2">
+                                <span>{linea.cantidad} × {state.serviciosCatalogo.find((item) => item.id === linea.servicioId)?.nombre}</span>
+                                <button type="button" className="underline" onClick={() => setPrestacionesByLead((prev) => ({
+                                  ...prev, [lead.id]: (prev[lead.id] ?? []).filter((_, i) => i !== index),
+                                }))}>Quitar servicio</button>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </div>
                       <label className="text-sm sm:col-span-3">
                         Foto del fallecido (opcional)
                         <input
@@ -196,13 +214,13 @@ export function EmpleadoWorkflowPage() {
                         <button
                           type="button"
                           className="rounded-sm bg-fn-deep px-4 py-2 text-sm font-semibold text-fn-paper hover:bg-fn-accent"
-                          disabled={!selectedPlan}
+                          disabled={!selectedPlan && !prestaciones.length}
                           onClick={() =>
                             dispatch({
                               type: 'CLOSE_LEAD_TRAMITE',
                               payload: {
                                 leadId: lead.id,
-                                paqueteId: selectedPlan,
+                                ...(prestaciones.length ? { prestaciones } : { paqueteId: selectedPlan }),
                                 costoInsumosFinal: insumos,
                                 costoServiciosFinal: servicios,
                                 fotoFallecidoDataUrl: fotoByLead[lead.id],
@@ -224,7 +242,7 @@ export function EmpleadoWorkflowPage() {
         {empleado ? (
           <div className="rounded-sm border border-fn-line bg-white/80 p-4 text-sm">
             <p className="text-fn-muted">
-              Sesión simulada como {empleado.nombre} {empleado.apellido}. Comisión personal actual:{' '}
+              Sesión de {empleado.nombre} {empleado.apellido}. Comisión personal actual:{' '}
               <strong className="text-fn-deep">{empleado.comisionPorcentajeDefault}%</strong>.
             </p>
             <p className="mt-1 text-fn-muted">
@@ -233,6 +251,16 @@ export function EmpleadoWorkflowPage() {
                 ${totalComisionEmpleado.toLocaleString('es-AR')}
               </strong>
             </p>
+            {comisionesEmpleado.length ? (
+              <ul className="mt-3 divide-y divide-fn-line">
+                {comisionesEmpleado.slice(0, 15).map((comision) => (
+                  <li key={comision.id} className="flex flex-wrap justify-between gap-2 py-2">
+                    <span>{comision.concepto}{comision.cobertura ? ` · ${comision.cobertura}` : ''}</span>
+                    <strong>${comision.comisionMonto.toLocaleString('es-AR')} · {comision.comisionPorcentaje}%</strong>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
 

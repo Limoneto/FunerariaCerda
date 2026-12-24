@@ -1,10 +1,12 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Empleado, FunerariaState, LeadFamiliar, PaqueteFunerario, Seguro, StockArticulo } from './types'
+import type { Empleado, FunerariaState, LeadFamiliar, PaqueteFunerario, Seguro, StockArticulo, LineaPrestacion, ServicioCatalogo, InsumoServicio } from './types'
 
 export type Role = 'admin' | 'empleado' | 'familia'
 type Session = {
   role: Role | null
+  portal: 'familias' | 'interno' | 'mixto'
+  esAdminDjango: boolean
   empleadoCuil: string | null
   familiarCuil: string | null
   csrfToken: string
@@ -16,7 +18,7 @@ type Action =
   | { type: 'SET_LEAD_SOSPECHA'; payload: { leadId: string; sospechaBroma: boolean } }
   | {
       type: 'CLOSE_LEAD_TRAMITE'
-      payload: { leadId: string; paqueteId: string; costoInsumosFinal: number; costoServiciosFinal: number; fotoFallecidoDataUrl?: string }
+      payload: { leadId: string; paqueteId?: string; prestaciones?: LineaPrestacion[]; costoInsumosFinal: number; costoServiciosFinal: number; fotoFallecidoDataUrl?: string }
     }
   | { type: 'UPSERT_PAQUETE'; payload: PaqueteFunerario }
   | { type: 'UPSERT_STOCK_ARTICULO'; payload: StockArticulo & { cantidadAnterior?: number } }
@@ -24,6 +26,10 @@ type Action =
   | { type: 'UPSERT_EMPLEADO'; payload: Empleado }
   | { type: 'ADD_SEGURO'; payload: Omit<Seguro, 'cod'> }
   | { type: 'UPDATE_SEGURO'; payload: Seguro }
+  | { type: 'GUARDAR_SERVICIO'; payload: Omit<ServicioCatalogo, 'id' | 'insumos' | 'costo'> & { id?: number; insumos: InsumoServicio[]; costo: number } }
+  | { type: 'REGISTRAR_PRESTACION'; payload: LineaPrestacion & { id: string } }
+  | { type: 'LEER_AVISO'; payload: { id: number } }
+  | { type: 'LEER_AVISOS'; payload: Record<string, never> }
 
 const base = '/api/gestion/'
 export const fotoUrl = (id: string) => base + 'solicitudes/' + encodeURIComponent(id) + '/foto/'
@@ -33,6 +39,7 @@ const emptyState: FunerariaState = {
   muertes: [], familiares: [], telefonos: [], parentescos: [], empleados: [],
   stockArticulos: [], pedidosSuministro: [], combosPlanes: [], paquetesFunerarios: [],
   alertasSistema: [], comisionesRegistro: [], leadsFamiliares: [], historialEventos: [],
+  serviciosCatalogo: [], avisosDueno: { sinLeer: 0, items: [] },
 }
 
 class ApiError extends Error {
@@ -73,6 +80,10 @@ function actionPath(action: Action): string {
     case 'UPSERT_EMPLEADO': return 'empleados/'
     case 'ADD_SEGURO': return 'seguros/'
     case 'UPDATE_SEGURO': return 'seguros/' + action.payload.cod + '/'
+    case 'GUARDAR_SERVICIO': return 'servicios/'
+    case 'REGISTRAR_PRESTACION': return 'prestaciones/'
+    case 'LEER_AVISO': return 'avisos/' + action.payload.id + '/leer/'
+    case 'LEER_AVISOS': return 'avisos/leer/'
   }
 }
 

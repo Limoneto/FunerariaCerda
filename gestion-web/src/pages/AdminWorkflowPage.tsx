@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AvisosGestion, CatalogoServicios } from '../components/ServiciosGestion'
 import { PanelShell } from '../components/PanelShell'
 import { fotoUrl, useGestion } from '../data/GestionContext'
 import { parseLegacyImport } from '../lib/legacyImport'
@@ -11,12 +12,7 @@ import {
 } from '../lib/anuncioHtml'
 import { buildLeadPostText } from '../lib/socialPublishing'
 
-const nav = [
-  { to: '/', label: 'Inicio' },
-  { to: '/cliente', label: 'Familias' },
-  { to: '/empleado', label: 'Personal' },
-  { to: '/admin', label: 'Admin' },
-]
+const nav = [{ to: '/admin', label: 'Administración' }]
 
 function money(n: number) {
   return `$${n.toLocaleString('es-AR')}`
@@ -41,7 +37,7 @@ function downloadCsv(filename: string, headers: string[], rows: Array<Array<stri
 }
 
 export function AdminWorkflowPage() {
-  const { state, dispatch } = useGestion()
+  const { state, dispatch, session } = useGestion()
   const [form, setForm] = useState({
     id: '',
     nombre: '',
@@ -128,8 +124,11 @@ export function AdminWorkflowPage() {
     const costos = state.leadsFamiliares
       .filter((l) => l.estado === 'cerrado')
       .reduce((a, l) => a + (l.costoInsumosFinal ?? 0) + (l.costoServiciosFinal ?? 0), 0)
-    const margenBruto = ventas - costos - comisiones
-    return { ventas, costos, comisiones, margenBruto }
+    const costosDirectos = state.comisionesRegistro.filter((c) => c.referenciaTipo === 'servicio' && !c.solicitudId)
+      .reduce((a, c) => a + (c.costoMonto ?? 0), 0)
+    const costosTotales = costos + costosDirectos
+    const margenBruto = ventas - costosTotales - comisiones
+    return { ventas, costos: costosTotales, comisiones, margenBruto }
   }, [state.comisionesRegistro, state.leadsFamiliares])
 
   const anuncioPreview = useMemo(
@@ -182,7 +181,10 @@ export function AdminWorkflowPage() {
     const costos = reportLeads
       .filter((l) => l.estado === 'cerrado')
       .reduce((a, l) => a + (l.costoInsumosFinal ?? 0) + (l.costoServiciosFinal ?? 0), 0)
-    return { totalLeads, cerradas, pendientes, ventas, comisiones, costos, margen: ventas - costos - comisiones }
+    const costoDirecto = reportComisiones.filter((c) => c.referenciaTipo === 'servicio' && !c.solicitudId)
+      .reduce((a, c) => a + (c.costoMonto ?? 0), 0)
+    const costosTotales = costos + costoDirecto
+    return { totalLeads, cerradas, pendientes, ventas, comisiones, costos: costosTotales, margen: ventas - costosTotales - comisiones }
   }, [reportLeads, reportComisiones])
 
   const causesTop = useMemo(() => {
@@ -296,11 +298,15 @@ export function AdminWorkflowPage() {
       descripcion="Carga de planes/costos/comisiones, control de leads y estadísticas con importación de base antigua."
       nav={nav}
     >
-      <p className="mb-4 text-sm">
+      {session?.esAdminDjango ? <p className="mb-4 text-sm">
         <a href="/admin/Servicio/orden/" className="font-semibold underline">Órdenes y cuotas</a>
         {' · '}
         <a href="/admin/Gestion/cuentafamiliar/" className="font-semibold underline">Cuentas familiares</a>
-      </p>
+      </p> : null}
+      <div className="mb-6 grid gap-4">
+        <AvisosGestion />
+        <CatalogoServicios />
+      </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-sm border border-fn-line bg-white/90 p-5 shadow-sm lg:col-span-2">
           <h2 className="font-serif text-xl font-semibold text-fn-deep">Estadísticas operativas</h2>
@@ -1135,7 +1141,7 @@ export function AdminWorkflowPage() {
           <ul className="mt-4 grid gap-2 text-sm">
             {state.comisionesRegistro.slice(0, 6).map((c) => (
               <li key={c.id} className="rounded-sm border border-fn-line bg-fn-cream/65 p-3">
-                {c.concepto} · {money(c.ventaMonto)} · {c.comisionPorcentaje}% ={' '}
+                {c.concepto}{c.cobertura ? ` · ${c.cobertura}` : ''} · {money(c.ventaMonto)} · {c.comisionPorcentaje}% ={' '}
                 <strong>{money(c.comisionMonto)}</strong>
               </li>
             ))}
@@ -1143,7 +1149,7 @@ export function AdminWorkflowPage() {
         </section>
 
         <section className="rounded-sm border border-fn-line bg-white/90 p-5 shadow-sm lg:col-span-2">
-          <h2 className="font-serif text-xl font-semibold text-fn-deep">Carga de seguros</h2>
+          <h2 className="font-serif text-xl font-semibold text-fn-deep">Obras sociales, coberturas y seguros</h2>
           <p className="mt-2 text-sm text-fn-muted">
             Alta o actualización de cobertura/valor. Si el código existe, se actualiza.
           </p>

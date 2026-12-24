@@ -1,6 +1,5 @@
 import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { funerariaPanelEntrarUrl } from '../lib/panelUrl'
 import { BrandLogo } from '../components/BrandLogo'
 import { SERVICES, SITE } from './site'
 
@@ -13,8 +12,6 @@ function scrollToId(id: string) {
 }
 
 export function PresentacionPage() {
-  const panelEntrar = funerariaPanelEntrarUrl()
-
   return (
     <div className="min-h-screen bg-fn-paper text-fn-ink">
       <a
@@ -218,29 +215,6 @@ export function PresentacionPage() {
             <a className="hover:text-fn-paper" href={SITE.facebookUrl} target="_blank" rel="noopener noreferrer">
               Facebook
             </a>
-            {panelEntrar ? (
-              <a
-                className="mt-2 text-xs text-fn-paper/60 underline-offset-2 hover:text-fn-paper hover:underline"
-                href={panelEntrar}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Acceso del personal
-              </a>
-            ) : (
-              <Link
-                className="mt-2 text-xs text-fn-paper/60 underline-offset-2 hover:text-fn-paper hover:underline"
-                to="/empleado"
-              >
-                Acceso del personal
-              </Link>
-            )}
-            <Link
-              className="text-xs text-fn-paper/60 underline-offset-2 hover:text-fn-paper hover:underline"
-              to="/admin"
-            >
-              Administración
-            </Link>
           </div>
         </div>
         <p className="mx-auto mt-8 max-w-5xl text-xs text-fn-paper/50">

@@ -138,6 +138,28 @@ export type AlertaSistema = {
   leida: boolean
 }
 
+export type InsumoServicio = { articuloId: string; cantidad: number }
+
+export type ServicioCatalogo = {
+  id: number
+  nombre: string
+  descripcion: string
+  precio: number
+  activo: boolean
+  costo?: number
+  insumos?: InsumoServicio[]
+}
+
+export type LineaPrestacion = { servicioId: number; cantidad: number; cobertura?: number }
+
+export type AvisoDueno = {
+  id: number
+  titulo: string
+  detalle: string
+  fechaIso: string
+  leido: boolean
+}
+
 export type ComisionRegistro = {
   id: string
   empleadoCuil: string
@@ -148,6 +170,9 @@ export type ComisionRegistro = {
   fechaIso: string
   referenciaTipo: 'paquete' | 'combo' | 'servicio' | 'otro'
   referenciaId?: string
+  solicitudId?: string | null
+  cobertura?: string | null
+  costoMonto?: number
 }
 
 export type LeadEstado = 'nuevo' | 'tomado' | 'en_tramite' | 'cerrado' | 'descartado_broma'
@@ -227,4 +252,6 @@ export type FunerariaState = {
   comisionesRegistro: ComisionRegistro[]
   leadsFamiliares: LeadFamiliar[]
   historialEventos: HistorialEvento[]
+  serviciosCatalogo: ServicioCatalogo[]
+  avisosDueno: { sinLeer: number; items: AvisoDueno[] }
 }
