@@ -6,47 +6,35 @@ type Props = {
   showSubtitle?: boolean
 }
 
-/**
- * Lockup de marca construido desde cero usando el isotipo existente.
- * Mantiene la misma imagen base, pero con estética sobria para la web.
- */
 export function BrandLogo({ size = 'md', tone = 'dark', showSubtitle = true }: Props) {
-  const imageSize = size === 'sm' ? 'h-9 sm:h-10' : 'h-12 sm:h-14'
-  const titleSize = size === 'sm' ? 'text-sm sm:text-base' : 'text-base sm:text-lg'
-  const subtitleSize = size === 'sm' ? 'text-[10px] sm:text-xs' : 'text-xs sm:text-sm'
-
-  const frameClass =
-    tone === 'dark'
-      ? 'border-fn-gold/40 bg-black/45 ring-1 ring-fn-gold/20'
-      : 'border-fn-gold/30 bg-fn-cream/70 ring-1 ring-fn-line/70'
-
-  const titleClass = tone === 'dark' ? 'text-fn-paper' : 'text-fn-deep'
-  const subtitleClass = tone === 'dark' ? 'text-fn-paper/70' : 'text-fn-muted'
-  const imageFilterClass =
-    tone === 'dark'
-      ? 'grayscale brightness-[1.45] contrast-[0.9] sepia-[0.3]'
-      : 'grayscale brightness-[0.55] contrast-[1.05] sepia-[0.35]'
+  const markSize = size === 'sm' ? 'size-9 sm:size-10' : 'size-12'
+  const titleSize = size === 'sm' ? 'text-base sm:text-lg' : 'text-xl'
+  const titleColor = tone === 'dark' ? 'text-fn-paper' : 'text-fn-deep'
+  const subtitleColor = tone === 'dark' ? 'text-fn-paper/75' : 'text-fn-muted'
 
   return (
-    <span className="inline-flex items-center gap-3">
-      <span className={`rounded-sm border px-2 py-1 shadow-sm ${frameClass}`}>
+    <span className="inline-flex items-center gap-2.5">
+      <span
+        aria-hidden="true"
+        className={`relative shrink-0 overflow-hidden rounded-full bg-[#faf7ef] ring-1 ring-fn-gold/35 ${markSize}`}
+      >
+        {/* El recorte usa la paloma del logo original, sin el fondo de la gráfica impresa. */}
         <img
           src={SITE_LOGO_SRC}
           alt=""
-          aria-hidden
-          width={200}
-          height={80}
-          className={`${imageSize} w-auto object-contain object-left ${imageFilterClass}`}
+          width={838}
+          height={836}
+          className="absolute -top-[79%] left-1/2 h-auto w-[350%] max-w-none -translate-x-1/2 mix-blend-multiply"
           decoding="async"
         />
       </span>
-      <span className="flex flex-col">
-        <span className={`font-serif font-semibold uppercase tracking-[0.12em] ${titleSize} ${titleClass}`}>
+      <span className="flex flex-col gap-0.5">
+        <span className={`font-serif font-semibold leading-tight ${titleSize} ${titleColor}`}>
           {SITE.brandPublicName}
         </span>
         {showSubtitle ? (
-          <span className={`font-sans uppercase tracking-[0.08em] ${subtitleSize} ${subtitleClass}`}>
-            Puerto Deseado · Santa Cruz
+          <span className={`text-[10px] leading-tight ${subtitleColor}`}>
+            {SITE.regionLine}
           </span>
         ) : null}
       </span>

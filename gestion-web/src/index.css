@@ -35,12 +35,6 @@ body {
   }
 }
 
-/* Franja hero / acento marca */
-.cerda-hero {
-  background: #141414;
-  box-shadow: inset 0 1px 0 rgba(168, 138, 82, 0.15);
-}
-
 @media print {
   #root {
     display: none !important;

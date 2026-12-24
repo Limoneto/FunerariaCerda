@@ -25,86 +25,81 @@ export function PresentacionPage() {
         Ir al contenido
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-fn-gold/20 bg-[linear-gradient(90deg,#080706_0%,#0e0c0a_50%,#14110d_100%)] backdrop-blur-sm">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link
-            to="/"
-            className="flex shrink-0 items-center gap-3 rounded-sm outline-none ring-fn-gold focus-visible:ring-2"
-          >
-            <BrandLogo size="sm" tone="dark" showSubtitle={false} />
-            <span className="sr-only">
-              {SITE.brandPublicName} — {SITE.tagline}
-            </span>
+      <header className="sticky top-0 z-40 border-b border-fn-line/70 bg-[#fcf9f3]">
+        <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
+          <Link to="/" className="shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-fn-gold-muted">
+            <BrandLogo size="sm" tone="light" showSubtitle={false} />
           </Link>
-          <nav className="flex flex-wrap items-center gap-3 text-sm font-medium text-fn-paper/85 sm:gap-5">
-            <a className="transition-colors hover:text-fn-gold" href="#servicios" onClick={scrollToId('servicios')}>
+          <nav aria-label="Principal" className="flex items-center gap-5 text-sm font-semibold text-fn-deep">
+            <a className="hidden hover:underline sm:inline" href="#servicios" onClick={scrollToId('servicios')}>
               Servicios
             </a>
-            <a className="transition-colors hover:text-fn-gold" href="#nosotros" onClick={scrollToId('nosotros')}>
-              Nosotros
-            </a>
-            <a
-              className="hidden transition-colors hover:text-fn-gold sm:inline"
-              href="#contacto"
-              onClick={scrollToId('contacto')}
-            >
+            <a className="hidden hover:underline sm:inline" href="#contacto" onClick={scrollToId('contacto')}>
               Contacto
             </a>
-            <Link className="transition-colors hover:text-fn-gold" to="/cliente">
-              Familias
+            <Link className="inline-flex min-h-11 items-center rounded-sm px-1 underline-offset-4 hover:underline" to="/cliente">
+              <span className="sm:hidden">Familias</span>
+              <span className="hidden sm:inline">Portal de familias</span>
             </Link>
-            <a
-              className="rounded-sm border border-fn-gold/50 bg-fn-deep px-3 py-1.5 text-fn-paper transition-colors hover:bg-fn-gold hover:text-fn-deep"
-              href={`tel:${SITE.phoneTel}`}
-            >
-              Llamar
-            </a>
           </nav>
         </div>
       </header>
 
-      <main id="contenido">
-        <section className="cerda-hero border-b border-fn-gold/20 px-4 py-20 text-fn-paper sm:px-6 sm:py-24" aria-labelledby="hero-title">
-          <div className="relative z-10 mx-auto max-w-3xl text-center">
-            <p className="text-sm font-medium uppercase tracking-[0.15em] text-fn-gold/95">
-              {SITE.brandPublicName}
-            </p>
-            <p className="mt-4 inline-block rounded-sm border border-fn-gold/40 bg-black/25 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-fn-gold">
-              Guardia y atención 24 hs
-            </p>
-            <h1
-              id="hero-title"
-              className="mt-4 font-serif text-3xl font-semibold leading-tight sm:text-5xl"
-            >
-              {SITE.tagline}
-            </h1>
-            <p className="mt-4 text-lg text-fn-paper/90 sm:text-xl">
-              {SITE.headlineServices}
-            </p>
-            <p className="mt-5 text-base text-fn-paper/80 sm:text-lg">
-              {SITE.regionLine}
-            </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <a
-                className="inline-flex w-full items-center justify-center rounded-sm bg-fn-paper px-6 py-3 font-semibold text-fn-deep hover:bg-fn-line sm:w-auto"
-                href={`tel:${SITE.phoneTel}`}
-              >
-                Atención 24 h · {SITE.phoneDisplay}
-              </a>
-              <a
-                className="inline-flex w-full items-center justify-center rounded-sm border border-fn-paper/40 px-6 py-3 font-semibold text-fn-paper hover:border-fn-paper sm:w-auto"
-                href="#contacto"
-                onClick={scrollToId('contacto')}
-              >
-                Escribinos
-              </a>
-              <Link
-                className="inline-flex w-full items-center justify-center rounded-sm border border-fn-paper/40 px-6 py-3 font-semibold text-fn-paper hover:border-fn-paper sm:w-auto"
-                to="/cliente"
-              >
-                Portal familias
-              </Link>
+      <main id="contenido" tabIndex={-1}>
+        <section className="border-b border-fn-line/70 bg-[#faf7f0]" aria-labelledby="hero-title">
+          <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pt-10 pb-8 sm:px-8 sm:py-14 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14 lg:py-20">
+            <div>
+              <p className="flex items-center gap-2.5 text-sm font-semibold text-[#66502c]">
+                <span className="size-2 shrink-0 rounded-full bg-fn-gold" aria-hidden="true" />
+                Atención las 24 horas
+              </p>
+              <h1 id="hero-title" className="mt-4 font-serif text-[clamp(2.25rem,7vw,3.6rem)] leading-[1.10] font-semibold tracking-[-0.025em] text-fn-deep">
+                Servicios funerarios en Puerto Deseado
+              </h1>
+              <p className="mt-4 max-w-md text-base leading-relaxed text-[#54534d] sm:text-lg">
+                {SITE.headlineServices}.
+              </p>
+              <div className="mt-6 grid grid-cols-2 gap-2.5 sm:max-w-md sm:gap-3">
+                <a
+                  className="inline-flex min-h-13 items-center justify-center rounded-lg bg-fn-deep px-2.5 text-center text-sm font-semibold text-white hover:bg-[#26313b] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-fn-gold-muted sm:text-base"
+                  href={`tel:${SITE.phoneTel}`}
+                >
+                  Llamar ahora
+                </a>
+                <a
+                  className="inline-flex min-h-13 items-center justify-center rounded-lg border border-[#657b65] bg-[#f0f4eb] px-2.5 text-center text-sm font-semibold text-[#1e4c35] hover:bg-[#e4ede0] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#3f6349] sm:text-base"
+                  href={SITE.whatsappChatUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  WhatsApp
+                </a>
+              </div>
             </div>
+
+            <figure className="min-w-0">
+              <div className="overflow-hidden rounded-xl border border-fn-line bg-fn-paper">
+                <iframe
+                  src={SITE.streetViewEmbedUrl}
+                  title="Vista de calle de Funeraria Cerdá en Belgrano 455"
+                  className="block aspect-[4/3] w-full border-0"
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              </div>
+              <figcaption className="mt-2 text-sm text-[#585751]">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.mapQuery)}`}
+                  className="font-semibold underline underline-offset-2"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Belgrano 455
+                </a>
+                {' · Google Street View, junio de 2024'}
+              </figcaption>
+            </figure>
           </div>
         </section>
 
@@ -120,9 +115,6 @@ export function PresentacionPage() {
             >
               Servicios
             </h2>
-            <p className="mt-3 max-w-2xl text-fn-muted">
-              Servicio funerario claro y humano, con respuestas concretas.
-            </p>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {SERVICES.slice(0, 3).map((s) => (
                 <li
@@ -154,13 +146,9 @@ export function PresentacionPage() {
               Quiénes somos
             </h2>
             <p className="mt-6 text-lg leading-relaxed text-fn-muted">
-              <strong className="font-medium text-fn-ink">{SITE.brandPublicName}</strong> ({SITE.legalName} en
-              documentación y comunicados) ofrece cementerio y servicios funerarios en{' '}
+              <strong className="font-medium text-fn-ink">{SITE.brandPublicName}</strong> ofrece cementerio y servicios funerarios en{' '}
               <strong className="font-medium text-fn-ink">Puerto Deseado, Santa Cruz</strong>. Priorizamos el
               respeto, la claridad y el acompañamiento en momentos difíciles.
-            </p>
-            <p className="mt-5 border-t border-fn-line pt-5 text-sm uppercase tracking-[0.12em] text-fn-accent">
-              Servicio serio, discreto y respetuoso.
             </p>
           </div>
         </section>
@@ -206,8 +194,6 @@ export function PresentacionPage() {
           <div className="flex items-start gap-4">
             <BrandLogo size="sm" tone="dark" showSubtitle={false} />
             <div>
-              <p className="font-serif text-lg font-semibold text-fn-paper">{SITE.brandPublicName}</p>
-              <p className="mt-0.5 text-sm text-fn-paper/75">{SITE.legalName}</p>
               <p className="mt-1 text-fn-paper/90">{SITE.address}</p>
             </div>
           </div>
@@ -239,26 +225,26 @@ export function PresentacionPage() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Acceso personal (app)
+                Acceso del personal
               </a>
             ) : (
               <Link
                 className="mt-2 text-xs text-fn-paper/60 underline-offset-2 hover:text-fn-paper hover:underline"
                 to="/empleado"
               >
-                Acceso personal (configurar URL)
+                Acceso del personal
               </Link>
             )}
             <Link
               className="text-xs text-fn-paper/60 underline-offset-2 hover:text-fn-paper hover:underline"
               to="/admin"
             >
-              Administración (app)
+              Administración
             </Link>
           </div>
         </div>
         <p className="mx-auto mt-8 max-w-5xl text-xs text-fn-paper/50">
-          Funeraria Cerda · Puerto Deseado. Atención 24 h.
+          {SITE.brandPublicName} · Puerto Deseado. Atención 24 h.
         </p>
       </footer>
     </div>
