@@ -14,6 +14,21 @@ cd admin && npm install && npm run dev
 cd gestion-web && npm install && npm run dev
 ```
 
-Variables útiles en `gestion-web` (ver `.env.example`): `VITE_STAFF_APP_URL`, `VITE_ADMIN_APP_URL` para enlazar despliegues de `web/` y `admin/` u otros hosts.
+## Gestión conectada
 
-Stack previsto del proyecto: integración futura con API (p. ej. Django) y más front si aplica.
+`gestion-web/` usa las sesiones de Django del backend de Funeraria Cerdá.
+Primero levantá Django y PostgreSQL según su README. Después instalá y levantá la app:
+
+```sh
+cd gestion-web
+npm ci
+npm run dev
+```
+
+Vite envía `/api/gestion/`, `/admin/` y `/static/` a `http://127.0.0.1:8000`.
+Podés cambiar el destino con `DJANGO_PROXY_TARGET` en `.env.local`.
+Los usuarios y sus vínculos con las familias o el personal se configuran en Django.
+
+Para producción, ejecutá `npm run build` en `gestion-web/` y serví `dist/` por HTTPS.
+El mismo origen debe enviar `/api/gestion/` y `/admin/` a Django y servir su carpeta
+`staticfiles/` bajo `/static/`. Las cookies y el token CSRF se emiten del lado de Django.

@@ -1,4 +1,3 @@
-import { useId, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { funerariaPanelEntrarUrl } from '../lib/panelUrl'
@@ -14,8 +13,6 @@ function scrollToId(id: string) {
 }
 
 export function PresentacionPage() {
-  const formId = useId()
-  const [sent, setSent] = useState(false)
   const panelEntrar = funerariaPanelEntrarUrl()
 
   return (
@@ -194,68 +191,12 @@ export function PresentacionPage() {
               >
                 mapa
               </a>
-              . El formulario de abajo es de contacto preliminar (te responde nuestro equipo).
+              . Si ya tenés una cuenta, podés enviar una solicitud desde el portal familiar.
             </p>
 
-            {sent ? (
-              <p
-                className="mt-8 rounded-sm border border-fn-line bg-white/80 p-6 text-fn-muted"
-                role="status"
-              >
-                Gracias por escribirnos. Nuestro equipo de atención se pondrá en contacto a la brevedad.
-              </p>
-            ) : (
-              <form
-                className="mt-8 space-y-5"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  setSent(true)
-                }}
-              >
-                <div>
-                  <label className="block text-sm font-medium" htmlFor={`${formId}-name`}>
-                    Nombre
-                  </label>
-                  <input
-                    id={`${formId}-name`}
-                    name="nombre"
-                    required
-                    autoComplete="name"
-                    className="mt-1 w-full rounded-sm border border-fn-line bg-white px-3 py-2 text-fn-ink outline-none ring-fn-gold focus:ring-2"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium" htmlFor={`${formId}-email`}>
-                    Correo (opcional)
-                  </label>
-                  <input
-                    id={`${formId}-email`}
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    className="mt-1 w-full rounded-sm border border-fn-line bg-white px-3 py-2 text-fn-ink outline-none ring-fn-gold focus:ring-2"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium" htmlFor={`${formId}-msg`}>
-                    Mensaje
-                  </label>
-                  <textarea
-                    id={`${formId}-msg`}
-                    name="mensaje"
-                    required
-                    rows={4}
-                    className="mt-1 w-full resize-y rounded-sm border border-fn-line bg-white px-3 py-2 text-fn-ink outline-none ring-fn-gold focus:ring-2"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="w-full rounded-sm bg-fn-deep py-3 font-semibold text-fn-paper hover:bg-fn-accent sm:w-auto sm:px-10"
-                >
-                  Enviar
-                </button>
-              </form>
-            )}
+            <Link to="/cliente" className="mt-6 inline-flex rounded-sm bg-fn-deep px-5 py-3 font-semibold text-fn-paper">
+              Abrir portal familiar
+            </Link>
           </div>
         </section>
       </main>

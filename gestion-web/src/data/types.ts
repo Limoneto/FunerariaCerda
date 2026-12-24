@@ -169,7 +169,7 @@ export type LeadFamiliar = {
   paqueteId?: string
   costoInsumosFinal?: number
   costoServiciosFinal?: number
-  fotoFallecidoDataUrl?: string
+  tieneFoto?: boolean
 }
 
 export type HistorialEvento = {
@@ -194,7 +194,6 @@ export type Familiar = {
   cuil: string
   nombre: string
   apellido: string
-  fecha_nac: string
   dirección: string
 }
 

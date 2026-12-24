@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { PanelShell } from '../components/PanelShell'
-import { useMockFuneraria } from '../data/MockFunerariaContext'
+import { useGestion } from '../data/GestionContext'
 import { renderAnuncioHtml } from '../lib/anuncioHtml'
 
 const nav = [
@@ -11,15 +11,14 @@ const nav = [
 ]
 
 export function EmpleadoWorkflowPage() {
-  const { state, dispatch } = useMockFuneraria()
-  const activos = state.empleados.filter((e) => e.activo)
-  const [empleadoCuil, setEmpleadoCuil] = useState(activos[0]?.cuil ?? '')
+  const { state, dispatch, session } = useGestion()
+  const empleadoCuil = session?.empleadoCuil ?? ''
   const [planByLead, setPlanByLead] = useState<Record<string, string>>({})
   const [insumosByLead, setInsumosByLead] = useState<Record<string, number>>({})
   const [serviciosByLead, setServiciosByLead] = useState<Record<string, number>>({})
   const [fotoByLead, setFotoByLead] = useState<Record<string, string>>({})
 
-  const empleado = activos.find((e) => e.cuil === empleadoCuil) ?? null
+  const empleado = state.empleados.find((e) => e.cuil === empleadoCuil) ?? null
   const comisionesEmpleado = useMemo(
     () => state.comisionesRegistro.filter((c) => c.empleadoCuil === empleadoCuil),
     [state.comisionesRegistro, empleadoCuil],
@@ -28,13 +27,7 @@ export function EmpleadoWorkflowPage() {
     () => comisionesEmpleado.reduce((a, c) => a + c.comisionMonto, 0),
     [comisionesEmpleado],
   )
-  const historialEmpleado = useMemo(
-    () =>
-      state.historialEventos.filter(
-        (h) => h.actor.includes(empleadoCuil) || (h.referenciaId && h.detalle.includes(empleadoCuil)),
-      ),
-    [state.historialEventos, empleadoCuil],
-  )
+  const historialEmpleado = state.historialEventos
   const pool = useMemo(
     () =>
       state.leadsFamiliares.filter(
@@ -69,23 +62,6 @@ export function EmpleadoWorkflowPage() {
       nav={nav}
     >
       <div className="space-y-6">
-        <div className="rounded-sm border border-fn-line bg-white/85 p-4">
-          <label className="text-sm font-medium">
-            Empleado activo
-            <select
-              className="mt-1 block w-full rounded-sm border border-fn-line bg-white px-3 py-2"
-              value={empleadoCuil}
-              onChange={(e) => setEmpleadoCuil(e.target.value)}
-            >
-              {activos.map((e) => (
-                <option key={e.cuil} value={e.cuil}>
-                  {e.nombre} {e.apellido} · comisión base {e.comisionPorcentajeDefault}%
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
         {pool.length === 0 ? (
           <p className="rounded-sm border border-fn-line bg-white/80 p-5 text-sm text-fn-muted">
             No hay leads pendientes para este empleado.
@@ -109,7 +85,7 @@ export function EmpleadoWorkflowPage() {
                         {lead.fallecidoNombre} {lead.fallecidoApellido}
                       </h3>
                       <p className="text-sm text-fn-muted">
-                        Contacto: {lead.contactoNombre} · {lead.contactoTelefono}
+                        {lead.contactoNombre ? 'Contacto: ' + lead.contactoNombre + ' · ' + lead.contactoTelefono : 'Tomá el caso para ver el contacto.'}
                       </p>
                     </div>
                     <p className="rounded-sm border border-fn-line px-3 py-1 text-xs font-semibold uppercase">
@@ -123,12 +99,13 @@ export function EmpleadoWorkflowPage() {
                     {lead.estado === 'nuevo' ? (
                       <button
                         type="button"
-                        onClick={() => dispatch({ type: 'TAKE_LEAD', payload: { leadId: lead.id, empleadoCuil } })}
+                        onClick={() => dispatch({ type: 'TAKE_LEAD', payload: { leadId: lead.id } })}
                         className="rounded-sm bg-fn-deep px-4 py-2 text-sm font-semibold text-fn-paper hover:bg-fn-accent"
                       >
                         Tomar lead
                       </button>
                     ) : null}
+                    {lead.estado === 'en_tramite' ? <>
                     <button
                       type="button"
                       onClick={() =>
@@ -148,6 +125,7 @@ export function EmpleadoWorkflowPage() {
                     >
                       Ver anuncio HTML
                     </button>
+                    </> : null}
                   </div>
 
                   {lead.estado === 'en_tramite' ? (
@@ -192,7 +170,7 @@ export function EmpleadoWorkflowPage() {
                         Foto del fallecido (opcional)
                         <input
                           type="file"
-                          accept="image/*"
+                          accept="image/jpeg,image/png,image/webp"
                           className="mt-1 block w-full text-sm text-fn-muted file:mr-3 file:rounded-sm file:border-0 file:bg-fn-deep file:px-3 file:py-2 file:font-medium file:text-fn-paper"
                           onChange={(e) => {
                             const file = e.target.files?.[0]
@@ -206,9 +184,9 @@ export function EmpleadoWorkflowPage() {
                             reader.readAsDataURL(file)
                           }}
                         />
-                        {fotoByLead[lead.id] || lead.fotoFallecidoDataUrl ? (
+                        {fotoByLead[lead.id] ? (
                           <img
-                            src={fotoByLead[lead.id] ?? lead.fotoFallecidoDataUrl}
+                            src={fotoByLead[lead.id]}
                             alt="Vista previa fallecido"
                             className="mt-2 h-24 w-20 rounded-sm object-cover ring-1 ring-fn-line"
                           />
@@ -218,6 +196,7 @@ export function EmpleadoWorkflowPage() {
                         <button
                           type="button"
                           className="rounded-sm bg-fn-deep px-4 py-2 text-sm font-semibold text-fn-paper hover:bg-fn-accent"
+                          disabled={!selectedPlan}
                           onClick={() =>
                             dispatch({
                               type: 'CLOSE_LEAD_TRAMITE',
@@ -226,7 +205,7 @@ export function EmpleadoWorkflowPage() {
                                 paqueteId: selectedPlan,
                                 costoInsumosFinal: insumos,
                                 costoServiciosFinal: servicios,
-                                fotoFallecidoDataUrl: fotoByLead[lead.id] ?? lead.fotoFallecidoDataUrl,
+                                fotoFallecidoDataUrl: fotoByLead[lead.id],
                               },
                             })
                           }

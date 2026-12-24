@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { PanelShell } from '../components/PanelShell'
-import { useMockFuneraria } from '../data/MockFunerariaContext'
+import { fotoUrl, useGestion } from '../data/GestionContext'
 import { parseLegacyImport } from '../lib/legacyImport'
 import {
   ANUNCIO_VARIABLES_DICCIONARIO,
@@ -9,14 +9,7 @@ import {
   renderAnuncioHtml,
   setAnuncioTemplateConfig,
 } from '../lib/anuncioHtml'
-import {
-  buildLeadPostText,
-  EMPTY_SOCIAL_CONFIG,
-  getSocialConfig,
-  publishFacebookPageFeed,
-  publishInstagramBusiness,
-  setSocialConfig,
-} from '../lib/socialPublishing'
+import { buildLeadPostText } from '../lib/socialPublishing'
 
 const nav = [
   { to: '/', label: 'Inicio' },
@@ -30,7 +23,8 @@ function money(n: number) {
 }
 
 function csvCell(v: string | number): string {
-  const s = String(v ?? '')
+  const raw = String(v ?? '')
+  const s = typeof v === 'string' && /^[\s]*[=+\-@]/.test(raw) ? "'" + raw : raw
   if (s.includes(',') || s.includes('"') || s.includes('\n')) return `"${s.replaceAll('"', '""')}"`
   return s
 }
@@ -47,7 +41,7 @@ function downloadCsv(filename: string, headers: string[], rows: Array<Array<stri
 }
 
 export function AdminWorkflowPage() {
-  const { state, dispatch } = useMockFuneraria()
+  const { state, dispatch } = useGestion()
   const [form, setForm] = useState({
     id: '',
     nombre: '',
@@ -70,6 +64,7 @@ export function AdminWorkflowPage() {
     nombre: '',
     unidad: 'unidad',
     cantidad: 0,
+    cantidadAnterior: undefined as number | undefined,
     stockMinimo: 0,
     precioUnitarioLista: 0,
     proveedorPreferidoNombre: '',
@@ -85,9 +80,6 @@ export function AdminWorkflowPage() {
   const [importResult, setImportResult] = useState<{ rows: ReturnType<typeof parseLegacyImport>['rows']; rejected: number } | null>(null)
   const [anuncioConfig, setAnuncioConfig] = useState(() => getAnuncioTemplateConfig())
   const [templateSaved, setTemplateSaved] = useState<string | null>(null)
-  const [socialConfig, setSocialConfigState] = useState(() => getSocialConfig())
-  const [socialSaved, setSocialSaved] = useState<string | null>(null)
-  const [socialStatus, setSocialStatus] = useState<Record<string, string>>({})
   const [reportFrom, setReportFrom] = useState('')
   const [reportTo, setReportTo] = useState('')
   const [reportEmpleado, setReportEmpleado] = useState('todos')
@@ -290,7 +282,7 @@ export function AdminWorkflowPage() {
         comision_personal_pct: empleado?.comisionPorcentajeDefault ?? 0,
         lead_estado: lead?.estado ?? '',
         lead_sospecha_broma: lead?.sospechaBroma ? 1 : 0,
-        tiene_foto: lead?.fotoFallecidoDataUrl ? 1 : 0,
+        tiene_foto: lead?.tieneFoto ? 1 : 0,
         costo_total: costoTotal,
         venta_total: venta,
         margen_bruto: venta - costoTotal,
@@ -304,6 +296,11 @@ export function AdminWorkflowPage() {
       descripcion="Carga de planes/costos/comisiones, control de leads y estadísticas con importación de base antigua."
       nav={nav}
     >
+      <p className="mb-4 text-sm">
+        <a href="/admin/Servicio/orden/" className="font-semibold underline">Órdenes y cuotas</a>
+        {' · '}
+        <a href="/admin/Gestion/cuentafamiliar/" className="font-semibold underline">Cuentas familiares</a>
+      </p>
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-sm border border-fn-line bg-white/90 p-5 shadow-sm lg:col-span-2">
           <h2 className="font-serif text-xl font-semibold text-fn-deep">Estadísticas operativas</h2>
@@ -766,10 +763,10 @@ export function AdminWorkflowPage() {
             </button>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 if (!importResult) return
-                importResult.rows.forEach((r) => {
-                  dispatch({
+                for (const r of importResult.rows) {
+                  const saved = await dispatch({
                     type: 'UPSERT_PAQUETE',
                     payload: {
                       ...r,
@@ -777,7 +774,8 @@ export function AdminWorkflowPage() {
                       activo: true,
                     },
                   })
-                })
+                  if (!saved) break
+                }
               }}
               className="rounded-sm border border-fn-line px-4 py-2 text-sm hover:bg-fn-line/30"
             >
@@ -913,140 +911,21 @@ export function AdminWorkflowPage() {
         </section>
 
         <section className="rounded-sm border border-fn-line bg-white/90 p-5 shadow-sm lg:col-span-2">
-          <h2 className="font-serif text-xl font-semibold text-fn-deep">Conexión Instagram + Facebook (Meta)</h2>
-          <p className="mt-2 text-sm text-fn-muted">
-            Configurá IDs y token de Meta para que el sistema genere y publique automáticamente posteos desde leads cerradas.
-          </p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-medium text-fn-muted">
-              Facebook Page ID
-              <input
-                value={socialConfig.facebookPageId}
-                onChange={(e) => setSocialConfigState((s) => ({ ...s, facebookPageId: e.target.value.trim() }))}
-                className="mt-1 w-full rounded-sm border border-fn-line bg-white px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="text-xs font-medium text-fn-muted">
-              Instagram Business ID
-              <input
-                value={socialConfig.instagramBusinessId}
-                onChange={(e) => setSocialConfigState((s) => ({ ...s, instagramBusinessId: e.target.value.trim() }))}
-                className="mt-1 w-full rounded-sm border border-fn-line bg-white px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="text-xs font-medium text-fn-muted sm:col-span-2">
-              Access token (Meta Graph API)
-              <input
-                type="password"
-                value={socialConfig.accessToken}
-                onChange={(e) => setSocialConfigState((s) => ({ ...s, accessToken: e.target.value.trim() }))}
-                className="mt-1 w-full rounded-sm border border-fn-line bg-white px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="text-xs font-medium text-fn-muted sm:col-span-2">
-              URL pública de imagen para Instagram (obligatoria para autopost)
-              <input
-                value={socialConfig.defaultImageUrl}
-                onChange={(e) => setSocialConfigState((s) => ({ ...s, defaultImageUrl: e.target.value.trim() }))}
-                placeholder="https://tudominio.com/anuncio.jpg"
-                className="mt-1 w-full rounded-sm border border-fn-line bg-white px-3 py-2 text-sm"
-              />
-            </label>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="rounded-sm bg-fn-deep px-4 py-2 text-sm font-semibold text-fn-paper hover:bg-fn-accent"
-              onClick={() => {
-                setSocialConfig(socialConfig)
-                setSocialSaved(new Date().toISOString())
-              }}
-            >
-              Guardar conexión
-            </button>
-            <button
-              type="button"
-              className="rounded-sm border border-fn-line px-4 py-2 text-sm hover:bg-fn-line/30"
-              onClick={() => {
-                setSocialConfigState(EMPTY_SOCIAL_CONFIG)
-                setSocialSaved(null)
-              }}
-            >
-              Limpiar
-            </button>
-          </div>
-          {socialSaved ? <p className="mt-2 text-xs text-fn-muted">Conexión guardada localmente.</p> : null}
-
-          <div className="mt-5 space-y-3">
-            <h3 className="font-serif text-lg font-semibold text-fn-deep">Publicación automática por lead cerrada</h3>
-            {closedLeads.length === 0 ? (
-              <p className="text-sm text-fn-muted">No hay leads cerradas para publicar.</p>
-            ) : (
-              closedLeads.map((lead) => (
-                <div key={lead.id} className="rounded-sm border border-fn-line bg-fn-cream/65 p-3">
-                  <p className="text-sm font-semibold text-fn-deep">
-                    {lead.id} · {lead.fallecidoNombre} {lead.fallecidoApellido}
-                  </p>
-                  <textarea
-                    readOnly
-                    value={buildLeadPostText(lead)}
-                    className="mt-2 h-24 w-full rounded-sm border border-fn-line bg-white px-3 py-2 text-xs"
-                  />
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      className="rounded-sm border border-fn-line px-3 py-1.5 text-xs hover:bg-fn-line/30"
-                      onClick={() => navigator.clipboard.writeText(buildLeadPostText(lead))}
-                    >
-                      Copiar texto
-                    </button>
-                    <button
-                      type="button"
-                      className="rounded-sm bg-fn-deep px-3 py-1.5 text-xs font-semibold text-fn-paper hover:bg-fn-accent"
-                      onClick={async () => {
-                        try {
-                          setSocialStatus((s) => ({ ...s, [lead.id]: 'Publicando en Facebook...' }))
-                          await publishFacebookPageFeed({
-                            pageId: socialConfig.facebookPageId,
-                            accessToken: socialConfig.accessToken,
-                            message: buildLeadPostText(lead),
-                          })
-                          setSocialStatus((s) => ({ ...s, [lead.id]: 'Facebook publicado OK' }))
-                        } catch (err) {
-                          setSocialStatus((s) => ({ ...s, [lead.id]: `Facebook error: ${(err as Error).message}` }))
-                        }
-                      }}
-                    >
-                      Publicar Facebook
-                    </button>
-                    <button
-                      type="button"
-                      className="rounded-sm bg-fn-deep px-3 py-1.5 text-xs font-semibold text-fn-paper hover:bg-fn-accent"
-                      onClick={async () => {
-                        try {
-                          setSocialStatus((s) => ({ ...s, [lead.id]: 'Publicando en Instagram...' }))
-                          await publishInstagramBusiness({
-                            igBusinessId: socialConfig.instagramBusinessId,
-                            accessToken: socialConfig.accessToken,
-                            caption: buildLeadPostText(lead),
-                            imageUrl: socialConfig.defaultImageUrl,
-                          })
-                          setSocialStatus((s) => ({ ...s, [lead.id]: 'Instagram publicado OK' }))
-                        } catch (err) {
-                          setSocialStatus((s) => ({ ...s, [lead.id]: `Instagram error: ${(err as Error).message}` }))
-                        }
-                      }}
-                    >
-                      Publicar Instagram
-                    </button>
-                  </div>
-                  {socialStatus[lead.id] ? (
-                    <p className="mt-2 text-xs text-fn-muted">{socialStatus[lead.id]}</p>
+          <h2 className="font-serif text-xl font-semibold text-fn-deep">Avisos de trámites cerrados</h2>
+          {closedLeads.length ? (
+            <ul className="mt-4 space-y-3">
+              {closedLeads.map((lead) => (
+                <li key={lead.id} className="rounded-sm border border-fn-line bg-fn-cream/65 p-3">
+                  <strong>{lead.fallecidoNombre} {lead.fallecidoApellido}</strong>
+                  <textarea readOnly value={buildLeadPostText(lead)} aria-label="Texto del aviso"
+                    className="mt-2 block w-full rounded-sm border border-fn-line bg-white p-2 text-sm" />
+                  {lead.tieneFoto ? (
+                    <a className="mt-2 inline-block underline" href={fotoUrl(lead.id)} target="_blank" rel="noreferrer">Ver foto</a>
                   ) : null}
-                </div>
-              ))
-            )}
-          </div>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-3 text-sm">Todavía no hay trámites cerrados.</p>}
         </section>
 
         <section className="rounded-sm border border-fn-line bg-white/90 p-5 shadow-sm">
@@ -1323,7 +1202,7 @@ export function AdminWorkflowPage() {
                   payload: {
                     cod,
                     nombre: seguroForm.nombre.trim(),
-                    cobertura: seguroForm.cobertura.trim() || undefined,
+                    cobertura: seguroForm.cobertura.trim(),
                     precioLista: seguroForm.precioLista,
                     activo: seguroForm.activo,
                   },
@@ -1332,9 +1211,8 @@ export function AdminWorkflowPage() {
                 dispatch({
                   type: 'ADD_SEGURO',
                   payload: {
-                    cod: cod > 0 ? cod : undefined,
                     nombre: seguroForm.nombre.trim(),
-                    cobertura: seguroForm.cobertura.trim() || undefined,
+                    cobertura: seguroForm.cobertura.trim(),
                     precioLista: seguroForm.precioLista,
                     activo: seguroForm.activo,
                   },
@@ -1450,6 +1328,7 @@ export function AdminWorkflowPage() {
                               nombre: a.nombre,
                               unidad: a.unidad,
                               cantidad: a.cantidad,
+                              cantidadAnterior: a.cantidad,
                               stockMinimo: a.stockMinimo,
                               precioUnitarioLista: a.precioUnitarioLista,
                               proveedorPreferidoNombre: a.proveedorPreferidoNombre ?? '',
@@ -1463,8 +1342,8 @@ export function AdminWorkflowPage() {
                           className="rounded-sm border border-fn-line px-2 py-1 text-xs hover:bg-fn-line/30"
                           onClick={() =>
                             dispatch({
-                              type: 'UPSERT_STOCK_ARTICULO',
-                              payload: { ...a, cantidad: a.cantidad + 1 },
+                              type: 'AJUSTAR_STOCK',
+                              payload: { id: a.id, delta: 1 },
                             })
                           }
                         >
@@ -1475,8 +1354,8 @@ export function AdminWorkflowPage() {
                           className="rounded-sm border border-fn-line px-2 py-1 text-xs hover:bg-fn-line/30"
                           onClick={() =>
                             dispatch({
-                              type: 'UPSERT_STOCK_ARTICULO',
-                              payload: { ...a, cantidad: Math.max(0, a.cantidad - 1) },
+                              type: 'AJUSTAR_STOCK',
+                              payload: { id: a.id, delta: -1 },
                             })
                           }
                         >
@@ -1494,10 +1373,10 @@ export function AdminWorkflowPage() {
           </p>
           <form
             className="mt-5 grid gap-3 rounded-sm border border-fn-line bg-fn-cream/65 p-4 sm:grid-cols-4"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault()
               if (!stockForm.id.trim() || !stockForm.nombre.trim()) return
-              dispatch({
+              const saved = await dispatch({
                 type: 'UPSERT_STOCK_ARTICULO',
                 payload: {
                   id: stockForm.id.trim(),
@@ -1505,11 +1384,18 @@ export function AdminWorkflowPage() {
                   nombre: stockForm.nombre.trim(),
                   unidad: stockForm.unidad.trim() || 'unidad',
                   cantidad: stockForm.cantidad,
+                  cantidadAnterior: stockForm.cantidadAnterior,
                   stockMinimo: stockForm.stockMinimo,
                   precioUnitarioLista: stockForm.precioUnitarioLista,
                   proveedorPreferidoNombre: stockForm.proveedorPreferidoNombre.trim() || undefined,
                 },
               })
+              if (saved) {
+                setStockForm({
+                  id: '', sku: '', nombre: '', unidad: 'unidad', cantidad: 0, cantidadAnterior: undefined,
+                  stockMinimo: 0, precioUnitarioLista: 0, proveedorPreferidoNombre: '',
+                })
+              }
             }}
           >
             <label className="text-xs font-medium text-fn-muted">
@@ -1517,6 +1403,7 @@ export function AdminWorkflowPage() {
               <input
                 placeholder="ej: ataud-roble"
                 value={stockForm.id}
+                readOnly={stockForm.cantidadAnterior !== undefined}
                 onChange={(e) => setStockForm((f) => ({ ...f, id: e.target.value }))}
                 className="mt-1 w-full rounded-sm border border-fn-line bg-white px-3 py-2 text-sm"
               />
@@ -1603,6 +1490,7 @@ export function AdminWorkflowPage() {
                   nombre: '',
                   unidad: 'unidad',
                   cantidad: 0,
+                  cantidadAnterior: undefined,
                   stockMinimo: 0,
                   precioUnitarioLista: 0,
                   proveedorPreferidoNombre: '',
