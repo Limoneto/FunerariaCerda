@@ -1,39 +1,44 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "redirects": [
+  "routes": [
     {
-      "source": "/personal",
+      "src": "^/personal/?$",
       "has": [
         {
           "type": "host",
           "value": "funerariacerdapd.com"
         }
       ],
-      "destination": "https://gestion-staging.funerariacerdapd.com/#/empleado",
-      "permanent": false
+      "status": 307,
+      "headers": {
+        "Location": "https://gestion-staging.funerariacerdapd.com/#/empleado"
+      }
     },
     {
-      "source": "/administracion",
+      "src": "^/administracion/?$",
       "has": [
         {
           "type": "host",
           "value": "funerariacerdapd.com"
         }
       ],
-      "destination": "https://gestion-staging.funerariacerdapd.com/#/admin",
-      "permanent": false
-    }
-  ],
-  "rewrites": [
+      "status": 307,
+      "headers": {
+        "Location": "https://gestion-staging.funerariacerdapd.com/#/admin"
+      }
+    },
     {
-      "source": "/:path*",
+      "src": "^/(.*)$",
       "has": [
         {
           "type": "host",
           "value": "funerariacerdapd.com"
         }
       ],
-      "destination": "https://staging.funerariacerdapd.com/:path*"
+      "dest": "https://staging.funerariacerdapd.com/$1"
+    },
+    {
+      "handle": "filesystem"
     }
   ]
 }
