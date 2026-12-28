@@ -13,7 +13,8 @@ function scrollToId(id: string) {
 }
 
 export function PresentacionPage() {
-  const panelEntrar = funerariaPanelEntrarUrl()
+  const panelEntrar = import.meta.env.VITE_INTERNAL_PORTAL_ORIGIN ? null : funerariaPanelEntrarUrl()
+  const portalDePrueba = Boolean(import.meta.env.VITE_FAMILY_PORTAL_ORIGIN)
 
   return (
     <div className="min-h-screen bg-fn-paper text-fn-ink">
@@ -191,7 +192,9 @@ export function PresentacionPage() {
               >
                 mapa
               </a>
-              . Si ya tenés una cuenta, podés enviar una solicitud desde el portal familiar.
+              {portalDePrueba
+                ? '. El portal familiar está en modo de prueba. Usá WhatsApp o el teléfono para solicitudes reales.'
+                : '. Si ya tenés una cuenta, podés enviar una solicitud desde el portal familiar.'}
             </p>
 
             <Link to="/cliente" className="mt-6 inline-flex rounded-sm bg-fn-deep px-5 py-3 font-semibold text-fn-paper">
@@ -246,14 +249,14 @@ export function PresentacionPage() {
                 className="mt-2 text-xs text-fn-paper/60 underline-offset-2 hover:text-fn-paper hover:underline"
                 to="/empleado"
               >
-                Acceso personal (configurar URL)
+                Acceso personal
               </Link>
             )}
             <Link
               className="text-xs text-fn-paper/60 underline-offset-2 hover:text-fn-paper hover:underline"
               to="/admin"
             >
-              Administración (app)
+              Administración
             </Link>
           </div>
         </div>
